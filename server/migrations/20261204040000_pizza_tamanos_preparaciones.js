@@ -1,5 +1,5 @@
 // Pizzas editables: el tamaño define el precio (todos los tipos cuestan lo mismo) y la preparación define cuántos
-// sabores lleva una pizza (1 Completa, Mitad y mitad, 4 sabores). Solo agrega: las variantes de los tipos de pizza
+// sabores lleva una pizza (1 Completa, Mitad y mitad; "4 sabores" se quitó después, ver 20261209010000). Solo agrega: las variantes de los tipos de pizza
 // (platos de la categoría Pizzas) se ligan a su tamaño con `plato_variantes.pizza_tamano_id`, así el flujo de pedidos
 // actual (varianteId) no cambia. Borrado real: sin archivado.
 
@@ -11,7 +11,6 @@ const TAMANOS = [
 const PREPARACIONES = [
   { nombre: '1 Completa', sabores: 1 },
   { nombre: 'Mitad y mitad', sabores: 2 },
-  { nombre: '4 sabores', sabores: 4 },
 ];
 
 /** Siembra los tamaños y preparaciones que falten (por nombre). Idempotente. @param {import('knex').Knex} knex */

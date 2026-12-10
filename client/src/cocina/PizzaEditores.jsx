@@ -109,7 +109,7 @@ export function TamanosPizza({ onCambio, onCerrar }) {
   );
 }
 
-/** + Combinaciones: preparaciones de pizza (completa, mitad y mitad, 3 sabores, 4 sabores…). */
+/** + Combinaciones: preparaciones de pizza (completa y mitad y mitad vienen de fábrica; el dueño crea las demás: 3 sabores, 4 sabores…). */
 export function PreparacionesPizza({ onCambio, onCerrar }) {
   return (
     <EditorCrud titulo="Combinaciones de pizza" quien="Combinación" ruta="/api/pizza-preparaciones" onCambio={onCambio} onCerrar={onCerrar}

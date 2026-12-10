@@ -38,7 +38,7 @@ label{display:block;margin-top:.6rem;font-weight:600}
 .chip{border:2px solid var(--ln);border-radius:99px;padding:.25em .8em;cursor:pointer;background:var(--a2);color:#1c120a;font-weight:600}
 .chip.off{background:var(--card);color:var(--ink);text-decoration:line-through;opacity:.6}
 .chip.vr:not(.on),.chip.sa:not(.on),.chip.ct:not(.on),.chip.px:not(.on){background:var(--card);color:var(--ink)}
-.tk{position:relative;background:#fffdf5;color:#1c120a;padding:1rem 1rem 1.2rem;font-family:'Courier New',monospace;filter:drop-shadow(4px 4px 0 var(--ln));margin-bottom:10px}
+.tk{position:relative;background:#fffdf5;color:#1c120a;padding:1rem 1rem 1.2rem;font-family:'Courier New',monospace;font-weight:600;filter:drop-shadow(4px 4px 0 var(--ln));margin-bottom:10px}
 .tk::after,.rc::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(135deg,#fffdf5 50%,#0000 0) 0 0/16px 8px,linear-gradient(225deg,#fffdf5 50%,#0000 0) 0 0/16px 8px}
 .tk input,.tk select{background:#fff;color:#1c120a;border-color:#1c120a}
 aside.tk{position:sticky;top:1rem}

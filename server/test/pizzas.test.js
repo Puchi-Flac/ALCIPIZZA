@@ -41,7 +41,7 @@ describe('Siembra', () => {
     const t = await tamanos();
     expect(t.map(x => [x.nombre, x.precio, x.multiplicador, x.porciones, x.activo])).toEqual([
       ['Personal', 22000, 0.5, 4, true], ['Mediana', 37000, 1, 8, true], ['Familiar', 47000, 1.5, 8, true]]);
-    expect((await prepar()).map(x => [x.nombre, x.sabores])).toEqual([['1 Completa', 1], ['Mitad y mitad', 2], ['4 sabores', 4]]);
+    expect((await prepar()).map(x => [x.nombre, x.sabores])).toEqual([['1 Completa', 1], ['Mitad y mitad', 2]]);
     const todos = (await admin.get('/api/admin/platos').expect(200)).body;
     for (const tipo of TIPOS) {
       const p = todos.find(x => x.nombre === `Pizza ${tipo}`);
@@ -164,7 +164,7 @@ describe('CRUD de preparaciones (B12)', () => {
     const e = (await send(admin, 'put', `/api/pizza-preparaciones/${c.id}`, { nombre: 'Tercios', activo: false }).expect(200)).body;
     expect(e).toMatchObject({ nombre: 'Tercios', sabores: 3, activo: false });
     const pub = (await request(app).get('/api/public/pizzas').expect(200)).body;
-    expect(pub.preparaciones.map(x => x.nombre)).toEqual(['1 Completa', 'Mitad y mitad', '4 sabores']); // solo activas
+    expect(pub.preparaciones.map(x => x.nombre)).toEqual(['1 Completa', 'Mitad y mitad']); // solo activas
     await send(admin, 'delete', `/api/pizza-preparaciones/${c.id}`).expect(200);
     await send(admin, 'delete', `/api/pizza-preparaciones/${c.id}`).expect(404);
   });
@@ -233,7 +233,7 @@ describe('Pedidos de pizza: preparación y sabores', () => {
   });
 
   it('4 sabores y se edita por PUT; el cliente puede editar con su token', async () => {
-    const cuatro = porNombre(prepsCache, '4 sabores').id;
+    const cuatro = (await send(admin, 'post', '/api/pizza-preparaciones', { nombre: '4 sabores', sabores: 4 }).expect(201)).body.id;
     const mex = (await request(app).get('/api/menu')).body.find(x => x.nombre === 'Pizza Hawaiana');
     const it = itemPizza(hawa, med, { preparacionId: cuatro, sabores: [hawa.id, pepe.id, carnes.id] });
     const r = await send(ana, 'post', '/api/pedidos', { destino: 'Mesa 2', items: [it] }).expect(400);
@@ -248,6 +248,7 @@ describe('Pedidos de pizza: preparación y sabores', () => {
     expect(edit.items[0]).toMatchObject({ variante: 'Familiar', precioUnitario: 47000, preparacion: 'Mitad y mitad' });
     expect(edit.items[0].sabores).toHaveLength(2);
     expect(mex).toBeTruthy();
+    await send(admin, 'delete', `/api/pizza-preparaciones/${cuatro}`).expect(200);
 
     const c = await agente(app);
     const { pedido, token } = (await send(c, 'post', '/api/pedidos', web([itemPizza(hawa, med)])).expect(201)).body;

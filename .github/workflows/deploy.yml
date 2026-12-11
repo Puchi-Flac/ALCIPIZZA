@@ -119,11 +119,11 @@ jobs:
           [ "${#db[@]}" -ge 3 ] || { echo "::error::No se pudo leer el .env del servidor"; exit 1; }
           echo "::add-mask::${db[1]}"
 
-          # Respaldo comprimido en ~/respaldos del servidor; se guardan los 20 más recientes.
+          # Respaldo comprimido en ~/respaldos del servidor; se guardan solo los 3 más recientes.
           ssh_srv "set -o pipefail; umask 077; cd '$api' && set -a && . ./.env && set +a && mkdir -p ~/respaldos && \
             MYSQL_PWD=\"\$DB_PASSWORD\" mysqldump --single-transaction -h \"\$DB_HOST\" -u \"\$DB_USER\" \"\$DB_NAME\" \
             | gzip > ~/respaldos/alcipizza-\$(date +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}.sql.gz && \
-            ls -1t ~/respaldos/alcipizza-*.sql.gz | tail -n +21 | xargs -r rm -f && ls -1t ~/respaldos | head -1"
+            ls -1t ~/respaldos/alcipizza-*.sql.gz | tail -n +4 | xargs -r rm -f && ls -1t ~/respaldos | head -1"
 
           ssh -p "$SSH_PORT" -i "$HOME/.ssh/id_ed25519" -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o ExitOnForwardFailure=yes -f -N -L 3399:127.0.0.1:3306 "$SSH_USER@$SSH_HOST"

@@ -110,6 +110,8 @@ describe('Migración de pagos', () => {
     const { up } = await import('../migrations/20261204020100_pedido_pagos.js');
     await db.schema.dropTable('pedido_pagos');
     await up(db);
+    // la migración vieja recrea la tabla con la collation por defecto: se vuelve a unificar (como en un despliegue)
+    await (await import('../migrations/20261211010000_unificar_collation.js')).up(db);
     const filas = await db('pedido_pagos').where({ pedido_id: p.id });
     expect(filas.map(f => [f.metodo_pago, Number(f.monto)])).toEqual([['nq', 30000]]);
     // volver a correr el relleno no duplica

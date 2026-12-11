@@ -14,7 +14,7 @@ export const DB_ENV = {
   DB_PASSWORD: process.env.DB_PASSWORD || 'Alcipizza_Dev_2026',
 };
 
-/** Pruebas E2E: React compilado + API en PHP (php -S + dev-router.php) + MySQL de pruebas (se reconstruye en cada corrida). */
+/** Pruebas E2E: React compilado + API en PHP (php -S + dev-router.php) + MariaDB de pruebas (se reconstruye en cada corrida). */
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,

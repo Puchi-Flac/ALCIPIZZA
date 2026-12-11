@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { entrar, USUARIOS } from './ayuda.js';
 
-// Recorrido completo contra la API en PHP y MySQL (base de pruebas reconstruida por playwright.setup.js).
+// Recorrido completo contra la API en PHP y MariaDB (base de pruebas reconstruida por playwright.setup.js).
 test.describe.configure({ mode: 'serial' });
 
 test('el cliente arma un pedido, lo confirma y ve su tirilla con el precio del servidor', async ({ page }) => {

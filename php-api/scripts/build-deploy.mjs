@@ -13,9 +13,9 @@
 //   deploy/sql/seed.sql          datos iniciales (menú, insumos, ajustes…) sin usuarios ni sesiones
 //   deploy/README-DEPLOY.md      pasos
 //
-// Para el SQL usa el MySQL de docker-compose (contenedor alcipizza-mysql) y una base de trabajo que se BORRA
-// y se vuelve a crear: ALCI_SQL_DB (por defecto alcipizza_test_d). Variables opcionales: ALCI_MYSQL_CONTAINER,
-// MYSQL_ROOT_PASSWORD, DB_PORT, DB_USER, DB_PASSWORD.
+// Para el SQL usa el MariaDB de docker-compose (contenedor alcipizza-mariadb) y una base de trabajo que se BORRA
+// y se vuelve a crear: ALCI_SQL_DB (por defecto alcipizza_test_d). Variables opcionales: ALCI_MARIADB_CONTAINER,
+// MARIADB_ROOT_PASSWORD, DB_PORT, DB_USER, DB_PASSWORD.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -72,14 +72,14 @@ if (!args.has('--no-sql')) generarSql();
 console.log(`\nListo: ${salida}`);
 
 function generarSql() {
-  const contenedor = process.env.ALCI_MYSQL_CONTAINER || 'alcipizza-mysql';
+  const contenedor = process.env.ALCI_MARIADB_CONTAINER || 'alcipizza-mariadb';
   const base = process.env.ALCI_SQL_DB || 'alcipizza_test_d';
   if (!/^[A-Za-z0-9_]+$/.test(base)) throw new Error(`Nombre de base inválido: ${base}`);
-  const rootPw = process.env.MYSQL_ROOT_PASSWORD
-    || correr('docker', ['exec', contenedor, 'printenv', 'MYSQL_ROOT_PASSWORD'], { capturar: true, sinShell: true }).trim();
+  const rootPw = process.env.MARIADB_ROOT_PASSWORD
+    || correr('docker', ['exec', contenedor, 'printenv', 'MARIADB_ROOT_PASSWORD'], { capturar: true, sinShell: true }).trim();
   const dbUser = process.env.DB_USER || 'alcipizza';
   const dbPass = process.env.DB_PASSWORD || 'Alcipizza_Dev_2026';
-  const mysql = (sql) => correr('docker', ['exec', '-e', `MYSQL_PWD=${rootPw}`, contenedor, 'mysql', '-uroot', '-e', sql], { sinShell: true });
+  const mysql = (sql) => correr('docker', ['exec', '-e', `MYSQL_PWD=${rootPw}`, contenedor, 'mariadb', '-uroot', '-e', sql], { sinShell: true });
 
   // Base de trabajo limpia → migraciones + seed de knex (los usuarios del seed no se exportan)
   mysql(`DROP DATABASE IF EXISTS \`${base}\`; CREATE DATABASE \`${base}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; `
@@ -89,8 +89,8 @@ function generarSql() {
   correr('npx', ['knex', '--knexfile', 'knexfile.js', 'migrate:latest'], { cwd: r('server'), env });
   correr('npx', ['knex', '--knexfile', 'knexfile.js', 'seed:run'], { cwd: r('server'), env });
 
-  const dump = (extra) => correr('docker', ['exec', '-e', `MYSQL_PWD=${rootPw}`, contenedor, 'mysqldump', '-uroot',
-    '--compact', '--skip-tz-utc', '--no-tablespaces', '--set-gtid-purged=OFF', '--default-character-set=utf8mb4',
+  const dump = (extra) => correr('docker', ['exec', '-e', `MYSQL_PWD=${rootPw}`, contenedor, 'mariadb-dump', '-uroot',
+    '--compact', '--skip-tz-utc', '--no-tablespaces', '--default-character-set=utf8mb4',
     ...extra], { capturar: true, sinShell: true });
 
   const sinTablas = ['knex_migraciones', 'knex_migraciones_lock'];

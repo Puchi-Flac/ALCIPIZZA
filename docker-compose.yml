@@ -1,26 +1,26 @@
-# MySQL para desarrollo de Alcipizza.
+# MariaDB 11.8 para desarrollo de Alcipizza (misma versión mayor que producción en Hostinger).
 # Uso:  docker compose up -d
-# Puerto del host: MYSQL_PORT (por defecto 3310, porque 3306/3308/3311/3321/3322 ya están en uso en este equipo).
+# Puerto del host: MARIADB_PORT (por defecto 3310, porque 3306/3308/3311/3321/3322 ya están en uso en este equipo).
 services:
-  mysql:
-    image: mysql:8.4
-    container_name: alcipizza-mysql
+  mariadb:
+    image: mariadb:11.8
+    container_name: alcipizza-mariadb
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_Alcipizza_2026}
-      MYSQL_DATABASE: ${DB_NAME:-alcipizza}
-      MYSQL_USER: ${DB_USER:-alcipizza}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-Alcipizza_Dev_2026}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root_Alcipizza_2026}
+      MARIADB_DATABASE: ${DB_NAME:-alcipizza}
+      MARIADB_USER: ${DB_USER:-alcipizza}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-Alcipizza_Dev_2026}
       TZ: America/Bogota
+    # Sin --collation-server: se deja la collation por defecto de MariaDB 11.8 (utf8mb4_uca1400_ai_ci), igual que en producción.
     command:
       - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_0900_ai_ci
       - --default-time-zone=-05:00
     ports:
-      - "${MYSQL_PORT:-3310}:3306"
+      - "${MARIADB_PORT:-3310}:3306"
     volumes:
-      - mysqldata:/var/lib/mysql
+      - mariadbdata:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_Alcipizza_2026}"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -32,7 +32,7 @@ services:
     working_dir: /app/server
     command: sh -c "npm ci && npm run migrate && npm run seed"
     environment:
-      DB_HOST: mysql
+      DB_HOST: mariadb
       DB_PORT: "3306"
       DB_NAME: ${DB_NAME:-alcipizza}
       DB_USER: ${DB_USER:-alcipizza}
@@ -48,11 +48,11 @@ services:
       - ./server:/app/server
       - /app/server/node_modules
     depends_on:
-      mysql:
+      mariadb:
         condition: service_healthy
     restart: "no"
 
-  # API en PHP (php -S + dev-router.php), conectada al MySQL del compose.
+  # API en PHP (php -S + dev-router.php), conectada al MariaDB del compose.
   api:
     build:
       context: ./docker
@@ -60,7 +60,7 @@ services:
     working_dir: /app/php-api
     command: php -d post_max_size=16M -d upload_max_filesize=16M -S 0.0.0.0:8080 -t public public/dev-router.php
     environment:
-      DB_HOST: mysql
+      DB_HOST: mariadb
       DB_PORT: "3306"
       DB_NAME: ${DB_NAME:-alcipizza}
       DB_USER: ${DB_USER:-alcipizza}
@@ -97,21 +97,21 @@ services:
   # ---- Pruebas (perfil "pruebas": no arrancan con "docker compose up -d") ----
   # Crea las bases de pruebas y da permisos al usuario de la app (idempotente) y termina.
   pruebas-bd:
-    image: mysql:8.4
+    image: mariadb:11.8
     profiles: ["pruebas"]
     command: >
-      mysql -h mysql -uroot -p${MYSQL_ROOT_PASSWORD:-root_Alcipizza_2026} -e
-      "CREATE DATABASE IF NOT EXISTS alcipizza_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-      CREATE DATABASE IF NOT EXISTS alcipizza_test_d CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+      mariadb -h mariadb -uroot -p${MARIADB_ROOT_PASSWORD:-root_Alcipizza_2026} -e
+      "CREATE DATABASE IF NOT EXISTS alcipizza_test CHARACTER SET utf8mb4;
+      CREATE DATABASE IF NOT EXISTS alcipizza_test_d CHARACTER SET utf8mb4;
       GRANT ALL PRIVILEGES ON alcipizza_test.* TO '${DB_USER:-alcipizza}'@'%';
       GRANT ALL PRIVILEGES ON alcipizza_test_d.* TO '${DB_USER:-alcipizza}'@'%';
       FLUSH PRIVILEGES;"
     depends_on:
-      mysql:
+      mariadb:
         condition: service_healthy
     restart: "no"
 
-  # Pruebas de la API (server/, vitest): levantan sus propios php -S contra mysql.
+  # Pruebas de la API (server/, vitest): levantan sus propios php -S contra mariadb.
   pruebas-api: &pruebas
     image: alcipizza-pruebas:dev
     build:
@@ -121,7 +121,7 @@ services:
     working_dir: /app/server
     command: sh -c "npm ci --no-audit --no-fund && npm test"
     environment:
-      DB_HOST: mysql
+      DB_HOST: mariadb
       DB_PORT: "3306"
       DB_USER: ${DB_USER:-alcipizza}
       DB_PASSWORD: ${DB_PASSWORD:-Alcipizza_Dev_2026}
@@ -151,6 +151,6 @@ services:
     ipc: host
 
 volumes:
-  mysqldata:
+  mariadbdata:
   pruebas_server_modules:
   pruebas_client_modules:

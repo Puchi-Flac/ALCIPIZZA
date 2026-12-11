@@ -8,7 +8,7 @@ const app = testApp();
 afterAll(() => db.destroy());
 
 describe('Fase 0 · base de datos y API', () => {
-  it('GET /api/health confirma que MySQL responde', async () => {
+  it('GET /api/health confirma que la base responde', async () => {
     const res = await request(app).get('/api/health').expect(200);
     expect(res.body.ok).toBe(true);
   });

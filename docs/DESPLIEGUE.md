@@ -74,7 +74,7 @@ hPanel → Seguridad → **SSL** → instalar el certificado gratuito (Let's Enc
 
 Los workflows están en `.github/workflows/`:
 
-- `ci.yml`: corre en todo `push` y `pull_request`; prueba la API (Vitest contra MySQL), React, el build de Vite y después los E2E de Playwright con Chromium.
+- `ci.yml`: corre en todo `push` y `pull_request`; prueba la API (Vitest contra MariaDB 11.8, igual que producción), React, el build de Vite y después los E2E de Playwright con Chromium.
 - `deploy.yml`: corre cuando `CI` termina con éxito en `main`, o a mano desde Actions → **Deploy** → *Run workflow*. Si falta alguno de los secretos, escribe un aviso en el resumen del job y termina en verde sin desplegar.
 
 ### Secretos

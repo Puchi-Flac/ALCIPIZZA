@@ -131,7 +131,7 @@ describe('Fase 1 · sesión', () => {
     await a.get('/api/auth/me').expect(401);
   });
 
-  it('la sesión se guarda en MySQL con vencimiento por inactividad de 30 min', async () => {
+  it('la sesión se guarda en la base con vencimiento por inactividad de 30 min', async () => {
     const a = await entrar(app, 'admin', 'Admin-Prueba-123');
     await a.get('/api/auth/me').expect(200);
     const filas = await db('sessions').whereRaw("JSON_EXTRACT(data, '$.userId') = ?", [

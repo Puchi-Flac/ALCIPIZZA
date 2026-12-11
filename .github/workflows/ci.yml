@@ -19,18 +19,18 @@ jobs:
       DB_USER: alcipizza
       DB_PASSWORD: Alcipizza_Dev_2026
     services:
-      mysql:
-        image: mysql:8.4
+      mariadb:
+        image: mariadb:11.8
         env:
-          MYSQL_ROOT_PASSWORD: root_Alcipizza_2026
-          MYSQL_DATABASE: alcipizza_test
-          MYSQL_USER: alcipizza
-          MYSQL_PASSWORD: Alcipizza_Dev_2026
+          MARIADB_ROOT_PASSWORD: root_Alcipizza_2026
+          MARIADB_DATABASE: alcipizza_test
+          MARIADB_USER: alcipizza
+          MARIADB_PASSWORD: Alcipizza_Dev_2026
           TZ: America/Bogota
         ports:
           - '3310:3306'
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_Alcipizza_2026"
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
@@ -59,7 +59,7 @@ jobs:
         env:
           MYSQL_PWD: root_Alcipizza_2026
         run: |
-          mysql --protocol=TCP -h "$DB_HOST" -P "$DB_PORT" -u root -e "CREATE DATABASE IF NOT EXISTS alcipizza_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE DATABASE IF NOT EXISTS alcipizza_test_d CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON alcipizza_test.* TO 'alcipizza'@'%'; GRANT ALL PRIVILEGES ON alcipizza_test_d.* TO 'alcipizza'@'%'; FLUSH PRIVILEGES;"
+          mysql --protocol=TCP -h "$DB_HOST" -P "$DB_PORT" -u root -e "CREATE DATABASE IF NOT EXISTS alcipizza_test CHARACTER SET utf8mb4; CREATE DATABASE IF NOT EXISTS alcipizza_test_d CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON alcipizza_test.* TO 'alcipizza'@'%'; GRANT ALL PRIVILEGES ON alcipizza_test_d.* TO 'alcipizza'@'%'; FLUSH PRIVILEGES;"
 
       - name: Instalar dependencias del servidor
         working-directory: server
@@ -92,18 +92,18 @@ jobs:
       DB_PASSWORD: Alcipizza_Dev_2026
       ALCI_E2E_DB: alcipizza_test_d
     services:
-      mysql:
-        image: mysql:8.4
+      mariadb:
+        image: mariadb:11.8
         env:
-          MYSQL_ROOT_PASSWORD: root_Alcipizza_2026
-          MYSQL_DATABASE: alcipizza_test
-          MYSQL_USER: alcipizza
-          MYSQL_PASSWORD: Alcipizza_Dev_2026
+          MARIADB_ROOT_PASSWORD: root_Alcipizza_2026
+          MARIADB_DATABASE: alcipizza_test
+          MARIADB_USER: alcipizza
+          MARIADB_PASSWORD: Alcipizza_Dev_2026
           TZ: America/Bogota
         ports:
           - '3310:3306'
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_Alcipizza_2026"
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
@@ -132,7 +132,7 @@ jobs:
         env:
           MYSQL_PWD: root_Alcipizza_2026
         run: |
-          mysql --protocol=TCP -h "$DB_HOST" -P "$DB_PORT" -u root -e "CREATE DATABASE IF NOT EXISTS alcipizza_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; CREATE DATABASE IF NOT EXISTS alcipizza_test_d CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON alcipizza_test.* TO 'alcipizza'@'%'; GRANT ALL PRIVILEGES ON alcipizza_test_d.* TO 'alcipizza'@'%'; FLUSH PRIVILEGES;"
+          mysql --protocol=TCP -h "$DB_HOST" -P "$DB_PORT" -u root -e "CREATE DATABASE IF NOT EXISTS alcipizza_test CHARACTER SET utf8mb4; CREATE DATABASE IF NOT EXISTS alcipizza_test_d CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON alcipizza_test.* TO 'alcipizza'@'%'; GRANT ALL PRIVILEGES ON alcipizza_test_d.* TO 'alcipizza'@'%'; FLUSH PRIVILEGES;"
 
       - name: Instalar dependencias del servidor
         working-directory: server

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { abrirLocal, agente, db, entrarComo, instantanea, send, testApp } from './helpers.js';
+import { abrirLocal, agente, db, entrar, entrarComo, prepararUsuario, instantanea, send, testApp } from './helpers.js';
 
 const app = testApp();
 let restaurar, admin, ana, dev, menu;
@@ -164,11 +164,37 @@ describe('Ola 4 · domicilio a partir de $X', () => {
 describe('Ola 4 · sonidos propios', () => {
   let mp3, wav;
 
-  it('requiere rol cocina: sin sesión 401 y la mesera 403', async () => {
+  it('requiere rol cocina: sin sesión 401 y la mesera 403 (solo el audio se abre a mesera y ayudante)', async () => {
     await request(app).get('/api/sonidos').expect(401);
+    await request(app).get('/api/sonidos/1/audio').expect(401);
     await ana.get('/api/sonidos').expect(403);
     await send(ana, 'post', '/api/sonidos', { nombre: 'X', audioUrl: MP3 }).expect(403);
-    await ana.get('/api/sonidos/1/audio').expect(403);
+    await send(ana, 'put', '/api/sonidos/1', { nombre: 'X' }).expect(403);
+    await send(ana, 'delete', '/api/sonidos/1').expect(403);
+    await ana.get('/api/sonidos/999999/audio').expect(404); // ya pasó el rol: mesera puede pedir el audio
+  });
+
+  it('sonido personal: la mesera y el ayudante bajan el audio; se guarda y valida como el de la cocina', async () => {
+    const s = (await send(admin, 'post', '/api/sonidos', { nombre: 'Personal', audioUrl: MP3 }).expect(201)).body;
+    expect((await ana.get(`/api/sonidos/${s.id}/audio`).expect(200)).body.audioUrl).toBe(MP3);
+    await send(admin, 'post', '/api/usuarios', { usuario: 'ayusonido', nombre: 'Ayu', clave: 'Secreta-123', rol: 'ayudante' }).expect(201);
+    await prepararUsuario('ayusonido', 'Ayu-Prueba-123');
+    const ayu = await entrar(app, 'ayusonido', 'Ayu-Prueba-123');
+    expect((await ayu.get(`/api/sonidos/${s.id}/audio`).expect(200)).body.id).toBe(s.id);
+    await ayu.get('/api/sonidos').expect(403);
+
+    await send(ana, 'put', '/api/config', { sonidoPersonal: 'alarma' }).expect(403);
+    const r = await send(admin, 'put', '/api/config', { sonidoPersonal: `u${s.id}` }).expect(200);
+    expect(r.body.sonidoPersonal).toBe(`u${s.id}`);
+    expect((await request(app).get('/api/public/config')).body.config.sonidoPersonal).toBe(`u${s.id}`);
+    await send(admin, 'put', '/api/config', { sonidoPersonal: 'u999999' }).expect(400);
+    await send(admin, 'put', '/api/config', { sonidoPersonal: 'inventado' }).expect(400);
+    await send(admin, 'put', '/api/config', { sonido: 'timbre' }).expect(200);
+    expect((await admin.get('/api/config')).body).toMatchObject({ sonido: 'timbre', sonidoPersonal: `u${s.id}` });
+
+    await send(admin, 'delete', `/api/sonidos/${s.id}`).expect(200);
+    expect((await admin.get('/api/config')).body).toMatchObject({ sonido: 'timbre', sonidoPersonal: 'campana' });
+    await send(admin, 'put', '/api/config', { sonido: 'campana' }).expect(200);
   });
 
   it('sube mp3, wav y ogg y los guarda en la base de datos (no en disco)', async () => {

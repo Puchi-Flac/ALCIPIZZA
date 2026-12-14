@@ -120,7 +120,7 @@ describe('Ajustes · sonidos propios', () => {
   it('lista los sonidos propios en el selector y permite usar uno', async () => {
     const f = mockApi({ ...ajustes({ 'GET /api/sonidos': lista }), 'PUT /api/config': b => b });
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     expect(await c.findByRole('option', { name: 'Campanita' })).toHaveValue('u5');
     await userEvent.click(c.getByRole('button', { name: 'Usar Gong' }));
     expect(c.getByLabelText('Sonido')).toHaveValue('u6');
@@ -132,7 +132,7 @@ describe('Ajustes · sonidos propios', () => {
   it('sube un audio con nombre y lo manda como data URL', async () => {
     const f = mockApi({ ...ajustes(), 'POST /api/sonidos': { status: 201, body: { id: 9, nombre: 'Ding', mime: 'audio/mpeg' } } });
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     await userEvent.upload(c.getByLabelText('Archivo de audio'), audio('ding.mp3'));
     expect(c.getByLabelText('Nombre del sonido')).toHaveValue('ding');
     await userEvent.clear(c.getByLabelText('Nombre del sonido'));
@@ -148,7 +148,7 @@ describe('Ajustes · sonidos propios', () => {
   it('rechaza formatos no admitidos sin llamar a la API', async () => {
     const f = mockApi(ajustes());
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     fireEvent.change(c.getByLabelText('Archivo de audio'), { target: { files: [audio('nota.txt', 'text/plain')] } });
     expect(await c.findByRole('alert')).toHaveTextContent(/MP3, WAV u OGG/);
     await userEvent.type(c.getByLabelText('Nombre del sonido'), 'X');
@@ -159,7 +159,7 @@ describe('Ajustes · sonidos propios', () => {
   it('rechaza audios de más de 8 MB con un error claro', async () => {
     const f = mockApi(ajustes());
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     const grande = audio('grande.mp3');
     Object.defineProperty(grande, 'size', { value: 8 * 1024 * 1024 + 1 });
     fireEvent.change(c.getByLabelText('Archivo de audio'), { target: { files: [grande] } });
@@ -170,7 +170,7 @@ describe('Ajustes · sonidos propios', () => {
   it('pide el archivo y el nombre antes de subir', async () => {
     mockApi(ajustes());
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     await userEvent.click(c.getByRole('button', { name: 'Agregar sonido' }));
     expect(await c.findByRole('alert')).toHaveTextContent('Elige un archivo de audio');
   });
@@ -179,7 +179,7 @@ describe('Ajustes · sonidos propios', () => {
     vi.stubGlobal('confirm', () => true);
     const f = mockApi({ ...ajustes({ 'GET /api/sonidos': lista }, { sonido: 'u5' }), 'DELETE /api/sonidos/5': { ok: true } });
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     await c.findByRole('option', { name: 'Campanita' });
     await userEvent.click(c.getByRole('button', { name: 'Eliminar Campanita' }));
     await waitFor(() => expect(llamada(f, 'DELETE', '/api/sonidos/5')).toBeTruthy());
@@ -190,7 +190,7 @@ describe('Ajustes · sonidos propios', () => {
     vi.stubGlobal('prompt', () => 'Nuevo nombre');
     const f = mockApi({ ...ajustes({ 'GET /api/sonidos': lista }), 'PUT /api/sonidos/6': b => b });
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     await userEvent.click(await c.findByRole('button', { name: 'Renombrar Gong' }));
     await waitFor(() => expect(llamada(f, 'PUT', '/api/sonidos/6')).toBeTruthy());
     expect(cuerpo(f, 'PUT', '/api/sonidos/6')).toEqual({ nombre: 'Nuevo nombre' });
@@ -201,8 +201,41 @@ describe('Ajustes · sonidos propios', () => {
     vi.stubGlobal('Audio', function () { return { play }; });
     mockApi({ ...ajustes({ 'GET /api/sonidos': lista }), 'GET /api/sonidos/6/audio': { id: 6, mime: 'audio/wav', audioUrl: 'data:audio/wav;base64,AAAA' } });
     renderWith(<Ajustes />);
-    const c = await card('Sonido de pedidos nuevos');
+    const c = await card('Sonido de pedidos nuevos (cocina)');
     await userEvent.click(await c.findByRole('button', { name: 'Probar Gong' }));
     await waitFor(() => expect(play).toHaveBeenCalled());
+  });
+  it('tiene un selector aparte para ayudantes y meseras, que se guarda como sonidoPersonal', async () => {
+    const f = mockApi({ ...ajustes({ 'GET /api/sonidos': lista }), 'PUT /api/config': b => b });
+    renderWith(<Ajustes />);
+    const c = await card('Sonido para ayudantes de cocina y meseras');
+    expect(await c.findByRole('option', { name: 'Gong' })).toHaveValue('u6');
+    expect(c.getByLabelText('Sonido para ayudantes de cocina y meseras')).toHaveValue('campana');
+    await userEvent.selectOptions(c.getByLabelText('Sonido para ayudantes de cocina y meseras'), 'u6');
+    await guardar();
+    const b = cuerpo(f, 'PUT', '/api/config');
+    expect(b.sonidoPersonal).toBe('u6');
+    expect(b.sonido).toBe('campana');
+  });
+
+  it('probar el sonido de ayudantes y meseras reproduce el elegido', async () => {
+    const play = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('Audio', function () { return { play }; });
+    mockApi({ ...ajustes({ 'GET /api/sonidos': lista }, { sonidoPersonal: 'u6' }), 'GET /api/sonidos/6/audio': { id: 6, mime: 'audio/wav', audioUrl: 'data:audio/wav;base64,AAAA' } });
+    renderWith(<Ajustes />);
+    const c = await card('Sonido para ayudantes de cocina y meseras');
+    await userEvent.click(c.getByRole('button', { name: 'Probar sonido de ayudantes y meseras' }));
+    await waitFor(() => expect(play).toHaveBeenCalled());
+  });
+
+  it('eliminar el sonido propio en uso por el personal vuelve a campana', async () => {
+    vi.stubGlobal('confirm', () => true);
+    mockApi({ ...ajustes({ 'GET /api/sonidos': lista }, { sonidoPersonal: 'u5' }), 'DELETE /api/sonidos/5': { ok: true } });
+    renderWith(<Ajustes />);
+    const c = await card('Sonido para ayudantes de cocina y meseras');
+    const k = await card('Sonido de pedidos nuevos (cocina)');
+    await k.findByRole('option', { name: 'Campanita' });
+    await userEvent.click(k.getByRole('button', { name: 'Eliminar Campanita' }));
+    await waitFor(() => expect(c.getByLabelText('Sonido para ayudantes de cocina y meseras')).toHaveValue('campana'));
   });
 });

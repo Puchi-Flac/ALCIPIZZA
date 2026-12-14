@@ -103,7 +103,7 @@ describe('WhatsApp', () => {
     items: [{ nombre: 'Pizza', variante: 'Mediana', precioUnitario: 33000, nota: 'bien asada', extras: [{ id: 4, nombre: 'Queso extra', precio: 3000 }], salsas: ['Ketchup'], sin: ['Jamón'] }],
   };
   it('arma el texto del ticket igual que el original', () => {
-    const t = textoWhatsApp(pedido, { n: 'Alcipizza', tel: '3001112233' }).split('\n');
+    const t = textoWhatsApp(pedido, { n: 'Alcipizza', tel: '3001112233', domicilioCosto: 0 }).split('\n');
     expect(t[0]).toBe('*Alcipizza* · Pedido #7');
     expect(t[2]).toBe('Domicilio · Juan · Tel 300 · Cra 1');
     expect(t[4]).toBe('• Pizza (Mediana) $33.000 · sin Jamón · salsas: Ketchup · + Queso extra · "bien asada"');

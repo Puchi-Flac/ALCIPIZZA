@@ -77,7 +77,9 @@ final class Puntos
     {
         $a = self::ajustes();
         if (!$a['activo'] || empty($pedido['celular'])) return;
-        $pts = intdiv((int) floor((float) $pedido['total']), 1000) * $a['porMil'];
+        // los puntos se ganan por los platos: el costo de domicilio que se sumó al total no suma puntos
+        $base = max(0.0, (float) $pedido['total'] - (float) ($pedido['costo_domicilio'] ?? 0));
+        $pts = intdiv((int) floor($base), 1000) * $a['porMil'];
         if ($pts <= 0) return;
         self::mover($pedido['celular'], (int) $pedido['id'], 'ganado', $pts, $pedido['cliente'] ?? null);
         Db::ejecutar('UPDATE pedidos SET puntos_ganados = ? WHERE id = ?', [$pts, $pedido['id']]);

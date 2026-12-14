@@ -354,9 +354,10 @@ final class Pedidos
 
     /**
      * Descuentos sobre el subtotal cotizado: mejor promoción vigente y, si se pide, canje de puntos.
-     * @return array{subtotal: int|float, descuentoPromo: int|float, promo: ?array, puntosCanjeados: int, descuentoPuntos: int|float, total: int|float}
+     * El costo de domicilio (ya decidido por costoDomicilio) se suma al final: ni la promoción ni el canje de puntos lo tocan.
+     * @return array{subtotal: int|float, descuentoPromo: int|float, promo: ?array, puntosCanjeados: int, descuentoPuntos: int|float, costoDomicilio: int, total: int|float}
      */
-    public static function liquidar(array $items, int|float $subtotal, int $canjear = 0, ?string $celular = null, bool $staff = false): array
+    public static function liquidar(array $items, int|float $subtotal, int $canjear = 0, ?string $celular = null, bool $staff = false, int $domicilio = 0): array
     {
         [$descPromo, $promo] = Promociones::mejor($items, $subtotal);
         $tras = $subtotal - $descPromo;
@@ -364,7 +365,21 @@ final class Pedidos
         $descPuntos = 0;
         if ($canjear > 0) [$puntos, $descPuntos] = Puntos::canje($canjear, $celular, $tras);
         return ['subtotal' => $subtotal, 'descuentoPromo' => $descPromo, 'promo' => $promo,
-            'puntosCanjeados' => $puntos, 'descuentoPuntos' => $descPuntos, 'total' => Fmt::num($tras - $descPuntos)];
+            'puntosCanjeados' => $puntos, 'descuentoPuntos' => $descPuntos, 'costoDomicilio' => $domicilio,
+            'total' => Fmt::num($tras - $descPuntos + $domicilio)];
+    }
+
+    /** ¿El destino es un domicilio? (el personal lo escribe libre: "Domicilio", "domicilio"). */
+    public static function esDomicilio(?string $destino): bool
+    {
+        return strtolower(self::trim((string) $destino)) === 'domicilio';
+    }
+
+    /** Costo de domicilio que se suma al total: solo en modo "sumar" y solo para destino Domicilio; si no, 0. */
+    public static function costoDomicilio(array $cfg, ?string $destino): int
+    {
+        $d = Config::domicilio($cfg);
+        return $d['modo'] === 'sumar' && self::esDomicilio($destino) ? $d['costo'] : 0;
     }
 
     /** Columnas de pedidos que deja una liquidación. */
@@ -372,7 +387,8 @@ final class Pedidos
     {
         return ['subtotal' => $l['subtotal'], 'descuento_promo' => $l['descuentoPromo'],
             'promocion_id' => $l['promo']['id'] ?? null, 'promocion_nombre' => $l['promo']['nombre'] ?? null,
-            'puntos_canjeados' => $l['puntosCanjeados'], 'descuento_puntos' => $l['descuentoPuntos'], 'total' => $l['total']];
+            'puntos_canjeados' => $l['puntosCanjeados'], 'descuento_puntos' => $l['descuentoPuntos'],
+            'costo_domicilio' => $l['costoDomicilio'] ?? 0, 'total' => $l['total']];
     }
 
     /**
@@ -563,6 +579,7 @@ final class Pedidos
             'promocion' => $p['promocion_id'] || $p['promocion_nombre'] ? ['id' => self::intOrNull($p['promocion_id']), 'nombre' => $p['promocion_nombre']] : null,
             'puntosCanjeados' => (int) $p['puntos_canjeados'],
             'descuentoPuntos' => Fmt::num($p['descuento_puntos']),
+            'costoDomicilio' => (int) ($p['costo_domicilio'] ?? 0),
             'puntosGanados' => (int) $p['puntos_ganados'],
             'editadoEn' => Fmt::iso($p['editado_en'] ?? null),
             'canceladoPorCliente' => (bool) (int) $p['cancelado_por_cliente'],

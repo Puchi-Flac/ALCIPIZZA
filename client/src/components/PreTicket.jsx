@@ -5,7 +5,7 @@ import { toast } from './toast.jsx';
 import { api } from '../api.js';
 import { IconoMesa } from './IconoMesa.jsx';
 import { conCantidad, pesos } from '../cliente/formato.js';
-import { faltaMinimo, textoMinimo } from '../cliente/domicilio.js';
+import { faltaMinimo, lineaDomicilio, textoMinimo } from '../cliente/domicilio.js';
 import { DESTINOS, celularValido, normalizarCelular, pideDireccion, pideMesa, pideTelefono, subtotalLinea, totalCarrito } from '../cliente/carrito.js';
 
 /**
@@ -21,11 +21,12 @@ export const formVacio = (destino = DESTINOS[0], metodoPago = '') =>
  *   pagos: import('./ConfigContext.jsx').MetodoPago[], mesas: number, onEnviar: () => void, enviando?: boolean,
  *   domiciliosActivos?: boolean, pedidosActivos?: boolean, domicilioMinimo?: number,
  *   puntos?: import('./ConfigContext.jsx').PuntosPublicos|null,
- *   cotizacion?: { subtotal:number, descuentoPromo:number, promocion:{id:number,nombre:string}|null, total:number }|null }} p
+ *   config?: any,
+ *   cotizacion?: { subtotal:number, descuentoPromo:number, costoDomicilio?:number, promocion:{id:number,nombre:string}|null, total:number }|null }} p
  */
 export default function PreTicket({
   items, onQuitar, form: f, onForm, pagos, mesas, onEnviar, enviando = false,
-  domiciliosActivos = true, pedidosActivos = true, domicilioMinimo = 0, puntos = null, cotizacion = null,
+  domiciliosActivos = true, pedidosActivos = true, domicilioMinimo = 0, puntos = null, cotizacion = null, config = {},
 }) {
   const campo = k => e => onForm({ ...f, [k]: e.target.value });
   const cu = pagos.find(x => x.codigo === f.metodoPago);
@@ -34,6 +35,7 @@ export default function PreTicket({
   const [consultando, setConsultando] = useState(false);
   const total = cotizacion ? cotizacion.total : totalCarrito(items);
   const esDomicilio = f.destino === 'Domicilio';
+  const domicilio = lineaDomicilio({ destino: f.destino, costoDomicilio: cotizacion?.costoDomicilio }, config, 'preticket');
   const bajoMinimo = esDomicilio && faltaMinimo(cotizacion ? cotizacion.subtotal : totalCarrito(items), domicilioMinimo);
 
   const consultarPuntos = async () => {
@@ -68,6 +70,8 @@ export default function PreTicket({
           )}
         </>
       )}
+      {domicilio?.tipo === 'linea' && <p className="r"><span>{domicilio.texto}</span><span>{pesos(domicilio.monto)}</span></p>}
+      {domicilio?.tipo === 'nota' && <p className="sm">{domicilio.texto}</p>}
       <p className="r"><b>Total</b><b>{pesos(total)}</b></p>
       <label>Destino<select value={f.destino} onChange={e => onForm({ ...formVacio(e.target.value, f.metodoPago), celular: f.celular })}>
         {destinos.map(o => <option key={o}>{o}</option>)}

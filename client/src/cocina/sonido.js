@@ -29,6 +29,14 @@ export function fijarSonido(id) {
   else if (esPropio(id)) { actual = /** @type {string} */ (id); audioPropio(actual).catch(() => {}); }
 }
 
+/**
+ * Sonido de ayudantes de cocina y meseras (config.sonidoPersonal, distinto del de la cocina). Sin valor: 'campana'.
+ * @param {{ sonidoPersonal?: string }|null|undefined} config
+ */
+export function fijarSonidoPersonal(config) {
+  fijarSonido(config?.sonidoPersonal || 'campana');
+}
+
 /** Toca un sonido (el configurado si no se indica). @param {string} [id] */
 export function beep(id = actual) {
   if (esPropio(id)) {

@@ -1,5 +1,7 @@
 // Panel del ayudante de cocina: ve los pedidos en curso (sin precios ni datos del cliente) y los pasa a preparando y a listo.
+import { useEffect } from 'react';
 import { api } from '../api.js';
+import { fijarSonidoPersonal } from '../cocina/sonido.js';
 import Shell from '../components/Shell.jsx';
 import { lineasComboDetalle, textoPizza } from '../cliente/formato.js';
 import { lineaSalsasQuitadas } from '../cliente/menu.js';
@@ -42,6 +44,8 @@ function Tarjeta({ o, onPaso }) {
 
 /** Tablero del ayudante de cocina. */
 export default function AyudantePage() {
+  // El ayudante oye el sonido personal (no el de la cocina).
+  useEffect(() => { api.get('/api/public/config').then(r => fijarSonidoPersonal(r?.config)).catch(() => {}); }, []);
   const { pedidos, recargar } = usePedidos();
   const act = pedidos.filter(o => o.estado === 'nuevo' || o.estado === 'preparando');
   const listos = pedidos.filter(o => o.estado === 'listo');

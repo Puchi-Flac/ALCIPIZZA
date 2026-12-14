@@ -47,4 +47,10 @@ describe('Panel del ayudante de cocina', () => {
     await screen.findByText('#12');
     expect(screen.queryByRole('button', { name: /Entregado|Preparar|Finalizar/ })).toBeNull();
   });
+  it('usa el sonido personal de la config (no el de la cocina) para los pedidos nuevos', async () => {
+    const f = mockApi({ ...csrf, 'GET /api/pedidos': [], 'GET /api/public/config': { config: { sonido: 'alarma', sonidoPersonal: 'u9' } },
+      'GET /api/sonidos/9/audio': { id: 9, mime: 'audio/mpeg', audioUrl: 'data:audio/mpeg;base64,AAAA' } });
+    renderWith(<AyudantePage />, { user: AYU, route: '/ayudante' });
+    await vi.waitFor(() => expect(llamada(f, 'GET', '/api/sonidos/9/audio')).toBeTruthy());
+  });
 });

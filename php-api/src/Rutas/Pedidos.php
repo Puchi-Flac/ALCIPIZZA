@@ -60,8 +60,11 @@ final class Pedidos
     private static function reeditar(Request $req, int $id, array $b, array $destino, bool $cliente, ?array $user): void
     {
         ['items' => $items, 'total' => $subtotal] = P::cotizar($b['items']);
-        if ($cliente) self::exigirMinimoDomicilio(Config::leer(), $destino, $subtotal);
-        Db::tx(function () use ($req, $id, $b, $destino, $cliente, $user, $items, $subtotal) {
+        $cfg = Config::leer();
+        if ($cliente) self::exigirMinimoDomicilio($cfg, $destino, $subtotal);
+        // al editar se vuelve a decidir el costo con los ajustes de hoy (igual que los precios); cambiar a mesa/llevar lo quita
+        $domicilio = P::costoDomicilio($cfg, $destino['destino'] ?? null);
+        Db::tx(function () use ($req, $id, $b, $destino, $cliente, $user, $items, $subtotal, $domicilio) {
             $a = Db::uno('SELECT * FROM pedidos WHERE id = ? FOR UPDATE', [$id]);
             if (!$a || $a['estado'] !== 'nuevo') throw new HttpError(409, 'El pedido ya está en preparación y no se puede editar', 'NO_EDITABLE');
             if ($a['pago_estado'] === 'pagado') {
@@ -74,7 +77,7 @@ final class Pedidos
             $congelado = $cliente && (int) $a['puntos_canjeados'] > 0;
             $celular = $congelado ? $a['celular'] : ($b['celular'] ?? $a['celular']);
             $canje = $cliente ? (int) $a['puntos_canjeados'] : ($b['canjearPuntos'] ?? (int) $a['puntos_canjeados']);
-            $l = P::liquidar($items, $subtotal, $canje, $celular);
+            $l = P::liquidar($items, $subtotal, $canje, $celular, false, $domicilio);
             Db::actualizar('pedidos', [...$destino, 'celular' => $celular, ...P::columnasLiquidacion($l)], 'id = ?', [$id]);
             Db::ejecutar('UPDATE pedidos SET editado_en = NOW() WHERE id = ?', [$id]);
             if ($l['puntosCanjeados'] > 0) Puntos::debitar($celular, $l['puntosCanjeados'], $id);
@@ -152,7 +155,7 @@ final class Pedidos
             ['items' => $items, 'total' => $subtotal] = P::cotizar($b['items']);
             if (!$staff) self::exigirMinimoDomicilio($cfg, $destino, $subtotal);
             $celular = $b['celular'] ?? null;
-            $l = P::liquidar($items, $subtotal, $b['canjearPuntos'] ?? 0, $celular);
+            $l = P::liquidar($items, $subtotal, $b['canjearPuntos'] ?? 0, $celular, false, P::costoDomicilio($cfg, $destino['destino'] ?? null));
             $total = $l['total'];
             $token = $staff ? null : rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
 
@@ -227,11 +230,12 @@ final class Pedidos
             $b = P::validar($cuerpo);
             if (!Sesion::get('userId')) self::soloCaja($b);
             ['items' => $items, 'total' => $subtotal] = P::cotizar($b['items']);
-            $l = P::liquidar($items, $subtotal, $b['canjearPuntos'] ?? 0, $b['celular'] ?? null);
+            // con destino "Domicilio" la cotización incluye el costo si el modo es "sumar"
+            $l = P::liquidar($items, $subtotal, $b['canjearPuntos'] ?? 0, $b['celular'] ?? null, false, P::costoDomicilio(Config::leer(), $b['destino']));
             return [
                 'subtotal' => $l['subtotal'], 'descuentoPromo' => $l['descuentoPromo'],
                 'promocion' => $l['promo'] ? ['id' => $l['promo']['id'], 'nombre' => $l['promo']['nombre']] : null,
-                'puntosCanjeados' => $l['puntosCanjeados'], 'descuentoPuntos' => $l['descuentoPuntos'], 'total' => $l['total'],
+                'puntosCanjeados' => $l['puntosCanjeados'], 'descuentoPuntos' => $l['descuentoPuntos'], 'costoDomicilio' => $l['costoDomicilio'], 'total' => $l['total'],
             ];
         });
 
@@ -333,7 +337,8 @@ final class Pedidos
                     $base = (float) $a['subtotal'] - (float) $a['descuento_promo'];
                     [$puntos, $desc] = Puntos::canje($canje, $a['celular'], $base);
                     Puntos::debitar($a['celular'], $puntos, $id);
-                    $total = max(0, Fmt::num($base - $desc));
+                    // el domicilio ya guardado en el pedido se mantiene: el canje solo descuenta de los platos
+                    $total = max(0, Fmt::num($base - $desc)) + Fmt::num($a['costo_domicilio'] ?? 0);
                     $cols += ['puntos_canjeados' => $puntos, 'descuento_puntos' => $desc, 'total' => $total];
                 }
                 // un solo método sin monto = el formato anterior: paga el total completo

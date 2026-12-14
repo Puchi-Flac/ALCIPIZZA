@@ -23,9 +23,15 @@ final class Ajustes
             'logo' => Z::opcional(Z::texto(max: [3_000_000, null])), // URL, ruta propia o imagen en data URL
             'bg' => Z::opcional(Z::texto(max: [3_000_000, null])),
             'sonido' => Z::opcional(Z::texto('Sonido no válido', max: [20, 'Sonido no válido'])), // integrado o u<id> (propio); se revisa al guardar
+            'sonidoPersonal' => Z::opcional(Z::texto('Sonido no válido', max: [20, 'Sonido no válido'])), // aviso de ayudantes y meseras; mismas reglas que "sonido"
             'domiciliosActivos' => Z::opcional(Z::booleano()),
             'pedidosWebActivos' => Z::opcional(Z::booleano()),
             'domicilioMinimo' => Z::opcional(Z::numero(entero: true, min: [0, 'El domicilio mínimo no es válido'], max: [100_000_000, 'El domicilio mínimo no es válido'])),
+            'domicilioCosto' => Z::opcional(Z::numero(entero: true, min: [0, 'El costo del domicilio no es válido'], max: [100_000_000, 'El costo del domicilio no es válido'])),
+            'domicilioCostoModo' => Z::opcional(Z::enumeracion(['informativo', 'sumar'], 'El modo del costo del domicilio no es válido')),
+            'domicilioCostoTickets' => Z::opcional(Z::objeto([
+                'preticket' => Z::opcional(Z::booleano()), 'mesera' => Z::opcional(Z::booleano()), 'tirilla' => Z::opcional(Z::booleano()),
+            ], estricto: true)),
             'mesaColores' => self::coloresSchema(),
             'redes' => Z::opcional(Z::objeto([
                 'facebook' => Z::opcional(Z::texto(trim: true, max: [300, null])),
@@ -72,11 +78,11 @@ final class Ajustes
     }
 
     /** El sonido debe ser uno integrado o uno propio existente (u<id>). */
-    private static function revisarSonido(string $id): void
+    private static function revisarSonido(string $id, string $campo = 'sonido'): void
     {
         $ok = in_array($id, Config::SONIDOS, true)
             || (preg_match('/^u(\d+)$/', $id, $m) && Db::valor('SELECT id FROM sonidos WHERE id = ?', [(int) $m[1]]) !== null);
-        if (!$ok) throw new HttpError(400, 'Sonido no válido (' . implode(', ', Config::SONIDOS) . ' o uno propio)', 'VALIDACION', [['path' => ['sonido'], 'message' => 'Sonido no válido']]);
+        if (!$ok) throw new HttpError(400, 'Sonido no válido (' . implode(', ', Config::SONIDOS) . ' o uno propio)', 'VALIDACION', [['path' => [$campo], 'message' => 'Sonido no válido']]);
     }
 
     private const MAX_AUDIO = 8 * 1024 * 1024;
@@ -189,10 +195,14 @@ final class Ajustes
             $cambios = Z::validar(self::configSchema(), $req->body);
             foreach (['logo', 'bg'] as $k) if (array_key_exists($k, $cambios)) self::revisarImagen($cambios[$k], $k);
             if (isset($cambios['sonido'])) self::revisarSonido($cambios['sonido']);
+            if (isset($cambios['sonidoPersonal'])) self::revisarSonido($cambios['sonidoPersonal'], 'sonidoPersonal');
             $actual = Config::leer();
             if (isset($cambios['redes'])) {
                 $cambios['redes'] = array_replace(is_array($actual['redes'] ?? null) ? $actual['redes'] : [], $cambios['redes']);
                 self::revisarRedes($cambios['redes']);
+            }
+            if (isset($cambios['domicilioCostoTickets'])) {
+                $cambios['domicilioCostoTickets'] = array_replace(is_array($actual['domicilioCostoTickets'] ?? null) ? $actual['domicilioCostoTickets'] : [], $cambios['domicilioCostoTickets']);
             }
             if (array_key_exists('mesaColores', $cambios) && !$cambios['mesaColores']) $cambios['mesaColores'] = new \stdClass();
             $cfg = array_replace($actual, $cambios);
@@ -208,8 +218,9 @@ final class Ajustes
             return array_map([self::class, 'aSonido'], $filas);
         });
 
+        // El audio también lo piden ayudantes y meseras (su sonido personal puede ser uno propio); la lista y el resto siguen solo para cocina.
         $r->get('/api/sonidos/:id/audio', function (Request $req, array $p) {
-            Auth::rol($req, 'cocina');
+            Auth::rol($req, 'cocina', 'mesera', 'ayudante');
             $s = self::sonido((int) $p['id']);
             if (!$s) throw new HttpError(404, 'Sonido no encontrado');
             return ['id' => (int) $s['id'], 'mime' => $s['mime'], 'audioUrl' => $s['audio']];
@@ -243,7 +254,11 @@ final class Ajustes
             if (!$s) throw new HttpError(404, 'Sonido no encontrado');
             Db::ejecutar('DELETE FROM sonidos WHERE id = ?', [$s['id']]);
             $cfg = Config::leer();
-            if (($cfg['sonido'] ?? null) === 'u' . $s['id']) { $cfg['sonido'] = 'campana'; Config::guardar($cfg); }
+            $cambio = false;
+            foreach (['sonido', 'sonidoPersonal'] as $k) {
+                if (($cfg[$k] ?? null) === 'u' . $s['id']) { $cfg[$k] = 'campana'; $cambio = true; }
+            }
+            if ($cambio) Config::guardar($cfg);
             Bitacora::registrar($req, "Eliminó el sonido {$s['nombre']}");
             return ['ok' => true];
         });

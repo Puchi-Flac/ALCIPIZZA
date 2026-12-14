@@ -238,6 +238,14 @@ describe('MeseraPage · historial', () => {
     expect(screen.getByText('En deuda')).toBeInTheDocument();
   });
 
+  it('carga el sonido personal de la config para el aviso de pedido listo', async () => {
+    const { f } = montar({
+      'GET /api/public/config': { ...CONFIG, config: { ...CONFIG.config, sonidoPersonal: 'u4' } },
+      'GET /api/sonidos/4/audio': { id: 4, mime: 'audio/mpeg', audioUrl: 'data:audio/mpeg;base64,AAAA' },
+    }, lista);
+    await waitFor(() => expect(llamada(f, 'GET', '/api/sonidos/4/audio')).toBeTruthy());
+  });
+
   it('marca entregado y cobra con los métodos de pago activos', async () => {
     const { u, f } = montar({
       'PATCH /api/pedidos/8/estado': pedido(8, { estado: 'entregado' }),

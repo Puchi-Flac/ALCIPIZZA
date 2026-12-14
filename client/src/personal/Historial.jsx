@@ -6,6 +6,7 @@ import { historial } from './pedidos.js';
 import { waLink } from './whatsapp.js';
 import { conCantidad, textoPagadoCon, subtotalItem } from '../cliente/formato.js';
 import { DestinoMesa } from '../components/IconoMesa.jsx';
+import { lineaDomicilio } from '../cliente/domicilio.js';
 
 /**
  * @typedef {{ onCobrar:(o:any)=>void, onEditar:(o:any)=>void, onEntregado:(o:any)=>void, onTirilla:(o:any)=>void }} Acciones
@@ -65,6 +66,7 @@ export function Recibo({ o, config, pagos, onCerrar }) {
   const pm = pagos.find(x => x.codigo === o.metodoPago?.codigo);
   const si = Math.max(0, ['nuevo', 'preparando', 'listo', 'entregado'].indexOf(o.estado));
   const mp = o.metodoPago?.nombre;
+  const dom = lineaDomicilio(o, config, 'tirilla');
   return (
     <Modal etiqueta={'Tirilla del pedido #' + o.id}>
       <div className="rc">
@@ -83,6 +85,8 @@ export function Recibo({ o, config, pagos, onCerrar }) {
           </p>
         ))}
         <hr />
+        {dom?.tipo === 'linea' && <p className="r"><span>{dom.texto}</span><span>{pesos(dom.monto)}</span></p>}
+        {dom?.tipo === 'nota' && <p className="sm">{dom.texto}</p>}
         <p className="r" style={{ fontSize: '1.4rem' }}><b>TOTAL</b><b>{pesos(o.total)}</b></p>
         <p className="sm">{o.pagoEstado === 'pagado' ? '✅ Pagado con ' + textoPagadoCon(o) : '⏳ Pago pendiente' + (mp ? ' · ' + mp : '')}</p>
         {pm?.numero && o.pagoEstado !== 'pagado' ? <p className="sm">Transfiere a {pm.nombre}: <b>{pm.numero}</b></p> : null}

@@ -12,6 +12,7 @@ import { usePizzas } from '../cliente/usePizzas.js';
 import { completarPreparaciones } from '../cliente/pizza.js';
 import CombosMenu from '../components/CombosMenu.jsx';
 import PromoCarrusel, { accionCarrusel } from '../components/PromoCarrusel.jsx';
+import { beep, fijarSonidoPersonal } from '../cocina/sonido.js';
 import CobroModal from '../personal/CobroModal.jsx';
 import { Historial, Recibo } from '../personal/Historial.jsx';
 import { Menu, Personalizar } from '../personal/Menu.jsx';
@@ -46,14 +47,18 @@ export default function MeseraPage() {
   useEffect(() => {
     api.get('/api/menu').then(setMenu).catch(() => aviso('No se pudo cargar el menú', 'error'));
     api.get('/api/public/combos').then(r => { if (Array.isArray(r)) setCombos(r); }).catch(() => {});
-    api.get('/api/public/config').then(r => setCfg(c => ({ config: r.config, pagos: r.pagos || [], puntos: { ...c.puntos, ...(r.puntos || {}) } }))).catch(() => {});
+    api.get('/api/public/config').then(r => { fijarSonidoPersonal(r?.config); return r; }).then(r => setCfg(c => ({ config: r.config, pagos: r.pagos || [], puntos: { ...c.puntos, ...(r.puntos || {}) } }))).catch(() => {});
   }, [aviso]);
 
   const cargarPedidos = useCallback(async () => {
     try {
       const lista = await api.get('/api/pedidos');
       if (!Array.isArray(lista)) return;
-      if (previos.current && user) avisosListos(previos.current, lista, user.id).forEach(aviso);
+      if (previos.current && user) {
+        const listos = avisosListos(previos.current, lista, user.id);
+        if (listos.length) beep();
+        listos.forEach(aviso);
+      }
       previos.current = lista;
       setPedidos(lista);
     } catch { /* se reintenta en la siguiente consulta */ }
@@ -125,7 +130,7 @@ export default function MeseraPage() {
         {tab === 'n' && (
           <div className="cols">
             <div id="menu-mesera"><PromoCarrusel compacto onElegir={alCarrusel} /><CombosMenu combos={combos} onElegir={combo => setModal({ tipo: 'combo', combo })} /><Menu platos={menu} onElegir={p => setModal({ tipo: 'pick', plato: p })} /></div>
-            <Ticket cart={cart} datos={datos} mesas={cfg.config.mesas} edit={edit} domicilioMinimo={cfg.config.domicilioMinimo} onDatos={setDatos}
+            <Ticket cart={cart} datos={datos} mesas={cfg.config.mesas} edit={edit} domicilioMinimo={cfg.config.domicilioMinimo} config={cfg.config} onDatos={setDatos}
               onQuitar={i => setCart(cart.filter((_, j) => j !== i))} onEnviar={enviar} onCancelarEdicion={limpiar} />
           </div>
         )}
@@ -136,7 +141,7 @@ export default function MeseraPage() {
       {modal?.tipo === 'combo' && <PersonalizarCombo combo={modal.combo} onCerrar={() => setModal(null)} onAgregar={agregarCombo} />}
       {modal?.tipo === 'pick' && <Personalizar plato={modal.plato} pizzas={pizzas} onCerrar={() => setModal(null)}
         onAgregar={item => { setCart(agregarItem(cart, item)); setModal(null); }} />}
-      {modal?.tipo === 'conf' && <Confirmar cart={cart} datos={datos} enviando={enviando} onConfirmar={confirmar} onVolver={() => setModal(null)} />}
+      {modal?.tipo === 'conf' && <Confirmar cart={cart} datos={datos} config={cfg.config} enviando={enviando} onConfirmar={confirmar} onVolver={() => setModal(null)} />}
       {modal?.tipo === 'cobrar' && <CobroModal o={modal.pedido} pagos={cfg.pagos} puntos={cfg.puntos} onCobrado={cargarPedidos} onCerrar={() => setModal(null)} />}
       {modal?.tipo === 'recibo' && <Recibo o={modal.pedido} config={cfg.config} pagos={cfg.pagos} onCerrar={() => setModal(null)} />}
       {toast}

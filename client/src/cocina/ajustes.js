@@ -46,6 +46,9 @@ export function configBody(f) {
   if ('puntosCanje' in b) b.puntosCanje = ent(b.puntosCanje, 1);
   if ('descuentoCanje' in b) b.descuentoCanje = ent(b.descuentoCanje, 0);
   if ('domicilioMinimo' in b) b.domicilioMinimo = ent(b.domicilioMinimo, 0, 100000000);
+  if ('domicilioCosto' in b) b.domicilioCosto = ent(b.domicilioCosto, 0, 100000000);
+  if ('domicilioCostoModo' in b && b.domicilioCostoModo !== 'sumar') b.domicilioCostoModo = 'informativo';
+  if (b.domicilioCostoTickets) b.domicilioCostoTickets = Object.fromEntries(['preticket', 'mesera', 'tirilla'].map(k => [k, b.domicilioCostoTickets[k] !== false]));
   if ('mesaColores' in b) b.mesaColores = coloresBody(b.mesaColores, b.mesas);
   if (b.redes) b.redes = Object.fromEntries(Object.keys(REDES_INICIALES).map(k => [k, String(b.redes[k] ?? '').trim()]));
   return b;

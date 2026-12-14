@@ -17,7 +17,7 @@ import IconoWhatsApp from '../components/IconoWhatsApp.jsx';
 import { toast } from '../components/toast.jsx';
 import { logoDe, usePublicConfig } from '../components/ConfigContext.jsx';
 import { conCantidad, pesos } from '../cliente/formato.js';
-import { faltaMinimo, textoMinimo } from '../cliente/domicilio.js';
+import { faltaMinimo, lineaDomicilio, textoMinimo } from '../cliente/domicilio.js';
 import { IconoMesa } from '../components/IconoMesa.jsx';
 import { estaAbierto, filasHorario } from '../cliente/horario.js';
 import { DESTINOS, agregarItem, subtotalLinea, cuerpoCotizar, cuerpoPedido, formDePedido, itemsDePedido, pideMesa, totalCarrito, validarPedido } from '../cliente/carrito.js';
@@ -113,6 +113,7 @@ function Cliente() {
     metodoPago: pagos.some(x => x.codigo === form.metodoPago) ? form.metodoPago : pagos[0]?.codigo || '',
   };
   const itemsClave = JSON.stringify(items);
+  const domicilioConf = lineaDomicilio({ destino: f.destino, costoDomicilio: cotizacion?.costoDomicilio }, c, 'preticket');
 
   useEffect(() => {
     let vivo = true;
@@ -137,12 +138,12 @@ function Cliente() {
     if (!items.length) return undefined;
     let vivo = true;
     const timer = setTimeout(() => {
-      api.post('/api/pedidos/cotizar', cuerpoCotizar(items))
+      api.post('/api/pedidos/cotizar', cuerpoCotizar(items, { destino: f.destino }))
         .then(r => { if (vivo) setCotizacion(r); })
         .catch(() => { if (vivo) setCotizacion(null); });
     }, 300);
     return () => { vivo = false; clearTimeout(timer); };
-  }, [itemsClave]);
+  }, [itemsClave, f.destino]);
 
   if (!suscripcionActiva) {
     return (
@@ -222,7 +223,7 @@ function Cliente() {
         <PreTicket items={items} onQuitar={i => setItems(l => l.filter((_, j) => j !== i))} form={f} onForm={setForm}
           pagos={pagos} mesas={c.mesas} onEnviar={enviar} enviando={enviando}
           domiciliosActivos={domiciliosActivos} pedidosActivos={pedidosActivos} domicilioMinimo={c.domicilioMinimo}
-          puntos={puntos} cotizacion={cotizacion} />
+          puntos={puntos} cotizacion={cotizacion} config={c} />
       </div>
       {comboElegido && <PersonalizarCombo combo={comboElegido} onCerrar={() => setComboElegido(null)} onAgregar={agregarCombo} />}
       {elegido && <PersonalizarPlato plato={elegido} pizzas={pizzas} onCerrar={() => setElegido(null)}
@@ -244,6 +245,8 @@ function Cliente() {
               <p className="r"><span>Subtotal</span><span>{pesos(cotizacion.subtotal)}</span></p>
               {cotizacion.descuentoPromo > 0 && <p className="r"><span>Descuento promoción</span><span>-{pesos(cotizacion.descuentoPromo)}</span></p>}
             </>}
+            {domicilioConf?.tipo === 'linea' && <p className="r"><span>{domicilioConf.texto}</span><span>{pesos(domicilioConf.monto)}</span></p>}
+            {domicilioConf?.tipo === 'nota' && <p className="sm">{domicilioConf.texto}</p>}
             <p className="r" style={{ fontSize: '1.3rem' }}><b>Total</b><b>{pesos(cotizacion ? cotizacion.total : totalCarrito(items))}</b></p>
             <p className="sm" style={{ margin: '.5rem 0' }}>{pideMesa(f.destino) && f.mesa ? <IconoMesa n={f.mesa} /> : null}{resumen}</p>
             <div className="row">

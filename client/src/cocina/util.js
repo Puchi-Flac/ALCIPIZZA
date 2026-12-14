@@ -1,6 +1,7 @@
 // Lógica pura del panel de cocina (portada de app.js original).
 import { conCantidad, subtotalItem, textoComboDetalle, textoPagadoCon, textoPizza } from '../cliente/formato.js';
 import { lineaSalsasQuitadas } from '../cliente/menu.js';
+import { textoDomicilio } from '../cliente/domicilio.js';
 
 /** @param {number} n @returns {string} Pesos como en el original: $28.000 */
 export const money = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
@@ -46,6 +47,7 @@ export function waLink(o, cfg) {
     '',
     ...o.items.map(c => `• ${conCantidad(c, c.nombre)} (${c.variante}) ${money(subtotalItem(c))}${textoPizza(c) ? ' · ' + textoPizza(c) : ''}${c.componentes?.length ? ' · lleva: ' + textoComboDetalle(c.componentes) : ''}${c.sin?.length ? ' · sin ' + c.sin.join(', ') : ''}${c.salsasQuitadas?.length ? ' · ' + lineaSalsasQuitadas(c.salsasQuitadas) : ''}${c.salsas?.length ? ' · salsas: ' + c.salsas.join(', ') : ''}${c.extras?.length ? ' · + ' + c.extras.map(e => e.nombre).join(', ') : ''}${c.nota ? ' · "' + c.nota + '"' : ''}`),
     '',
+    ...(textoDomicilio(o, cfg) ? [textoDomicilio(o, cfg)] : []),
     `*TOTAL ${money(o.total)}*`,
     o.pagoEstado === 'pagado' ? 'Pagado con ' + textoPagadoCon(o) : 'Pago pendiente' + (mp ? ' (' + mp + ')' : ''),
     o.mesera ? 'Mesera: ' + o.mesera.nombre : 'Compra web',

@@ -18,6 +18,27 @@ final class Config
         return is_array($d) ? $d : [];
     }
 
+    /** Tiques que pueden mostrar el costo del domicilio. */
+    public const DOMICILIO_TICKETS = ['preticket', 'mesera', 'tirilla'];
+
+    /**
+     * Costo de domicilio con sus valores por defecto: $3.000, solo informativo y visible en todos los tiques.
+     * @return array{costo: int, modo: string, tickets: array<string, bool>}
+     */
+    public static function domicilio(?array $cfg = null): array
+    {
+        $cfg ??= self::leer();
+        $costo = $cfg['domicilioCosto'] ?? 3000;
+        $t = is_array($cfg['domicilioCostoTickets'] ?? null) ? $cfg['domicilioCostoTickets'] : [];
+        $tickets = [];
+        foreach (self::DOMICILIO_TICKETS as $k) $tickets[$k] = ($t[$k] ?? true) !== false;
+        return [
+            'costo' => is_numeric($costo) ? max(0, (int) round((float) $costo)) : 3000,
+            'modo' => ($cfg['domicilioCostoModo'] ?? 'informativo') === 'sumar' ? 'sumar' : 'informativo',
+            'tickets' => $tickets,
+        ];
+    }
+
     public static function guardar(array $cfg): void
     {
         $json = json_encode($cfg ?: new \stdClass(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

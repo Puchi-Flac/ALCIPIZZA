@@ -180,3 +180,44 @@ describe('CobroModal · QR', () => {
     await waitFor(() => expect(pagoLlamado(f)).toBeTruthy());
   });
 });
+
+describe('Costo de domicilio · pre-ticket y tique de la mesera', () => {
+  it('informativo: la nota aparece en el pre-ticket del cliente solo si el tique está activado', () => {
+    pre({ config: {} });
+    expect(screen.getByText(/El domicilio tiene un costo de \$\s?3\.000/)).toBeInTheDocument();
+  });
+
+  it('el pre-ticket del cliente no la muestra si se apagó o el destino no es domicilio', () => {
+    const { unmount } = render(<PreTicket items={[item()]} onQuitar={() => {}} form={formVacio('Domicilio', 'ef')} onForm={() => {}}
+      pagos={PAGOS} mesas={4} onEnviar={() => {}} config={{ domicilioCostoTickets: { preticket: false } }} />);
+    expect(screen.queryByText(/costo de/)).not.toBeInTheDocument();
+    unmount();
+    pre({ config: {} }, { destino: 'Recoger en local' });
+    expect(screen.queryByText(/El domicilio tiene un costo/)).not.toBeInTheDocument();
+  });
+
+  it('sumar: muestra la línea Domicilio de la cotización y el total que trae el servidor', () => {
+    pre({ config: { domicilioCostoModo: 'sumar' }, cotizacion: { subtotal: 8000, descuentoPromo: 0, costoDomicilio: 3000, promocion: null, total: 11000 } });
+    expect(screen.getByText('Domicilio', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getAllByText(/\$\s?3\.000/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/\$\s?11\.000/)).toBeInTheDocument();
+  });
+
+  const datos = { destino: 'Domicilio', cliente: '', direccion: '', telefono: '' };
+  const renderTicket = config => render(<Ticket cart={[{ ...item(), cantidad: 1, precio: 8000 }]} datos={datos} mesas={4} edit={0} config={config}
+    onDatos={() => {}} onQuitar={() => {}} onEnviar={() => {}} onCancelarEdicion={() => {}} />);
+
+  it('mesera · informativo: nota y total sin cambio; apagada, no hay nota', () => {
+    const { unmount } = renderTicket({});
+    expect(screen.getByText(/El domicilio tiene un costo de \$\s?3\.000/)).toBeInTheDocument();
+    unmount();
+    renderTicket({ domicilioCostoTickets: { mesera: false } });
+    expect(screen.queryByText(/El domicilio tiene un costo/)).not.toBeInTheDocument();
+  });
+
+  it('mesera · sumar: línea Domicilio y total con el costo', () => {
+    renderTicket({ domicilioCostoModo: 'sumar' });
+    expect(screen.getByText('Domicilio', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Total').nextSibling).toHaveTextContent(/\$\s?11\.000/);
+  });
+});

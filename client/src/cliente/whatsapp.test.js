@@ -12,7 +12,7 @@ const pedido = {
 
 describe('waLink (igual que el original)', () => {
   it('arma el enlace a wa.me con el teléfono del local y el texto del pedido', () => {
-    const url = waLink(pedido, { n: 'Alcipizza', tel: '3108819617' });
+    const url = waLink(pedido, { n: 'Alcipizza', tel: '3108819617', domicilioCosto: 0 }); // sin costo de domicilio: la tirilla original
     expect(url.startsWith('https://wa.me/573108819617?text=')).toBe(true);
     const texto = decodeURIComponent(url.split('?text=')[1]);
     expect(texto.split('\n')).toEqual([

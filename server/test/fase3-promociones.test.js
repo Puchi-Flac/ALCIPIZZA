@@ -158,7 +158,7 @@ describe('Fase 3 · B11 menú, config pública y cotización', () => {
     const desc = Math.round(precio() * 0.1);
     expect(q.body).toEqual({
       subtotal: precio(), descuentoPromo: desc, promocion: { id: expect.any(Number), nombre: 'Promo T3' },
-      puntosCanjeados: 0, descuentoPuntos: 0, total: precio() - desc,
+      puntosCanjeados: 0, descuentoPuntos: 0, costoDomicilio: 0, total: precio() - desc,
     });
     expect((await db('pedidos').count({ n: '*' }).first()).n).toBe(antes);
     await send(c, 'post', '/api/pedidos/cotizar', { destino: 'Recoger en local', items: [] }).expect(400);

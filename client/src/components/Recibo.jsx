@@ -7,6 +7,7 @@ import { DestinoMesa } from './IconoMesa.jsx';
 import { logoDe, usePublicConfig } from './ConfigContext.jsx';
 import { conCantidad, textoPagadoCon, fechaCorta, pesos, subtotalItem } from '../cliente/formato.js';
 import { waLink } from '../cliente/whatsapp.js';
+import { lineaDomicilio } from '../cliente/domicilio.js';
 import { descargarPdf, pdfRecibo } from '../cliente/pdf.js';
 
 const PASOS = ['Recibido', 'Preparando', 'Listo', 'Entregado'];
@@ -18,6 +19,7 @@ export default function Recibo({ pedido: o, onCerrar, conWhatsApp = false, onCan
   const mp = o.metodoPago?.nombre || '';
   const pm = pagos.find(x => x.codigo === o.metodoPago?.codigo);
   const pagado = o.pagoEstado === 'pagado';
+  const dom = lineaDomicilio(o, c, 'tirilla');
   const si = Math.max(0, ESTADOS.indexOf(o.estado));
   return (
     <Modal>
@@ -34,6 +36,8 @@ export default function Recibo({ pedido: o, onCerrar, conWhatsApp = false, onCan
           </p>
         ))}
         <hr />
+        {dom?.tipo === 'linea' && <p className="r"><span>{dom.texto}</span><span>{pesos(dom.monto)}</span></p>}
+        {dom?.tipo === 'nota' && <p className="sm">{dom.texto}</p>}
         <p className="r" style={{ fontSize: '1.4rem' }}><b>TOTAL</b><b>{pesos(o.total)}</b></p>
         <p className="sm">{pagado ? '✅ Pagado con ' + textoPagadoCon(o) : '⏳ Pago pendiente' + (mp ? ' · ' + mp : '')}</p>
         {pm?.numero && !pagado && <p className="sm">Transfiere a {pm.nombre}: <b>{pm.numero}</b></p>}

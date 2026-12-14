@@ -2,6 +2,7 @@
 import { fechaHora, pesos } from './formato.js';
 import { conCantidad, textoPagadoCon, textoComboDetalle, textoPizza, subtotalItem } from '../cliente/formato.js';
 import { lineaSalsasQuitadas } from '../cliente/menu.js';
+import { textoDomicilio } from '../cliente/domicilio.js';
 
 /** @param {any} o Pedido de la API @param {{n:string, tel:string}} cfg */
 export function textoWhatsApp(o, cfg) {
@@ -21,6 +22,7 @@ export function textoWhatsApp(o, cfg) {
     '',
     ...o.items.map(linea),
     '',
+    ...(textoDomicilio(o, cfg) ? [textoDomicilio(o, cfg)] : []),
     `*TOTAL ${pesos(o.total)}*`,
     o.pagoEstado === 'pagado' ? 'Pagado con ' + textoPagadoCon(o) : 'Pago pendiente' + (mp ? ' (' + mp + ')' : ''),
     o.mesera ? 'Mesera: ' + o.mesera.nombre : 'Compra web',

@@ -173,12 +173,14 @@ export function cuerpoPedido(items, f) {
 }
 
 /**
- * Cuerpo de POST /api/pedidos/cotizar: solo items y celular; el servidor calcula montos.
- * @param {ItemCarrito[]} items @param {{celular?:string}} [f]
+ * Cuerpo de POST /api/pedidos/cotizar: items, celular y, si es domicilio, el destino (el servidor calcula montos
+ * y suma el costo del domicilio cuando el modo es "sumar").
+ * @param {ItemCarrito[]} items @param {{celular?:string, destino?:string}} [f]
  */
 export function cuerpoCotizar(items, f = {}) {
   /** @type {Record<string, any>} */
   const b = { items: itemsPedido(items) };
   if (f.celular && f.celular.trim()) b.celular = normalizarCelular(f.celular);
+  if (f.destino === 'Domicilio') b.destino = 'Domicilio';
   return b;
 }

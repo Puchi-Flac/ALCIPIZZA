@@ -1,6 +1,7 @@
 // Enlace de WhatsApp con el texto del pedido (waLink original, adaptado al Pedido de la API).
 import { conCantidad, textoPagadoCon, fechaCorta, textoComboDetalle, textoPizza, pesos, subtotalItem } from './formato.js';
 import { lineaSalsasQuitadas } from './menu.js';
+import { textoDomicilio } from './domicilio.js';
 
 /**
  * @param {any} o Pedido de la API
@@ -23,6 +24,7 @@ export function waLink(o, cfg) {
       + (c.extras?.length ? ' · + ' + c.extras.map(e => e.nombre).join(', ') : '')
       + (c.nota ? ' · "' + c.nota + '"' : '')),
     '',
+    ...(textoDomicilio(o, cfg) ? [textoDomicilio(o, cfg)] : []),
     `*TOTAL ${pesos(o.total)}*`,
     o.pagoEstado === 'pagado' ? 'Pagado con ' + textoPagadoCon(o) : 'Pago pendiente' + (mp ? ' (' + mp + ')' : ''),
     o.mesera ? 'Mesera: ' + o.mesera.nombre : 'Compra web',

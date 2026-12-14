@@ -51,7 +51,7 @@ export default function CobroModal({ o, pagos, puntos, onCobrado, onCerrar }) {
   const [montos, setMontos] = useState(/** @type {Record<string,string>} */ ({}));
 
   const tieneCelular = celular.trim() !== '';
-  const max = saldo === null ? 0 : maxCanjes(saldo, o.total, puntos);
+  const max = saldo === null ? 0 : maxCanjes(saldo, o.total - (Number(o.costoDomicilio) || 0), puntos);
   const descuento = canjes * (puntos?.descuentoCanje || 0);
 
   const cambiarCelular = v => { setCelular(v); setSaldo(null); setCanjes(0); setError(''); };

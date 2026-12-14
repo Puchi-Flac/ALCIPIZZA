@@ -7,6 +7,7 @@ import { diaApi, textoEliminar } from './util.js';
 import { configBody, errorAudio, fijarHora, leerAudio, metodoBody, nombreSonido, qrCabe } from './ajustes.js';
 import { colorMesa } from '../cliente/mesas.js';
 import { redesDe } from '../cliente/redes.js';
+import { ajustesCostoDomicilio } from '../cliente/domicilio.js';
 import { leerImagen } from './imagen.js';
 import { SONIDOS, beep, fijarSonido } from './sonido.js';
 import { exito, toastError } from './toast.js';
@@ -39,7 +40,7 @@ function Metodo({ m, onCambio, onQr, onEliminar }) {
 }
 
 /** Sonidos de aviso: integrados y propios (se guardan en la base). Elegir, probar, agregar, renombrar y eliminar. */
-function Sonidos({ valor, onElegir }) {
+function Sonidos({ valor, onElegir, valorPersonal, onElegirPersonal }) {
   const lista = useCarga('/api/sonidos', /** @type {any[]} */ ([]));
   const [nombre, setNombre] = useState('');
   const [archivo, setArchivo] = useState(/** @type {File|null} */ (null));
@@ -79,13 +80,14 @@ function Sonidos({ valor, onElegir }) {
       await api.del(`/api/sonidos/${s.id}`);
       exito('Sonido eliminado');
       if (valor === `u${s.id}`) onElegir('campana');
+      if (valorPersonal === `u${s.id}`) onElegirPersonal('campana');
     } catch (e) { toastError(e); }
     lista.recargar();
   }
   const propios = lista.data;
-  return (
+  return (<>
     <div className="card" style={{ marginBottom: '1rem' }}>
-      <h3>Sonido de pedidos nuevos</h3>
+      <h3>Sonido de pedidos nuevos (cocina)</h3>
       <label>Sonido
         <select value={valor || 'campana'} onChange={e => onElegir(e.target.value)}>
           {SONIDOS.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
@@ -114,7 +116,18 @@ function Sonidos({ valor, onElegir }) {
         </div>
       ))}
     </div>
-  );
+    <div className="card" style={{ marginBottom: '1rem' }}>
+      <h3>Sonido para ayudantes de cocina y meseras</h3>
+      <p className="sm">Suena a los ayudantes cuando llega un pedido nuevo y a las meseras cuando uno de sus pedidos queda listo. Es independiente del sonido de la cocina.</p>
+      <label>Sonido para ayudantes de cocina y meseras
+        <select value={valorPersonal || 'campana'} onChange={e => onElegirPersonal(e.target.value)}>
+          {SONIDOS.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+          {propios.map(s => <option key={s.id} value={`u${s.id}`}>{s.nombre}</option>)}
+        </select>
+      </label>
+      <button className="btn s y" style={{ marginTop: '.5rem' }} aria-label="Probar sonido de ayudantes y meseras" onClick={() => beep(valorPersonal || 'campana')}>🔊 Probar</button>
+    </div>
+  </>);
 }
 
 /** Aviso para reiniciar reportes: borra de verdad los pedidos cobrados y cancelados y las compras. */
@@ -161,6 +174,7 @@ export default function Ajustes() {
   if (!f) return <h2>Ajustes</h2>;
 
   const campo = (k, v) => setF({ ...f, [k]: v });
+  const costoDom = ajustesCostoDomicilio(f);
   const refrescar = () => { cfg.recargar(); pub.recargar?.(); };
 
   async function guardar() {
@@ -265,8 +279,25 @@ export default function Ajustes() {
         <p className="sm">Si lo apagas, los clientes no podrán pedir a domicilio desde la web.</p>
         <label>Domicilio a partir de ($)<input type="number" min={0} value={f.domicilioMinimo ?? ''} onChange={e => campo('domicilioMinimo', e.target.value)} /></label>
         <p className="sm">Pedido mínimo para domicilio. Deja 0 o vacío si no hay mínimo.</p>
+        <label>Costo del domicilio ($)<input type="number" min={0} value={f.domicilioCosto ?? 3000} onChange={e => campo('domicilioCosto', e.target.value)} /></label>
+        <p className="sm">Deja 0 si el domicilio no tiene costo: no se mostrará ni se cobrará.</p>
+        <label>Cómo se aplica<select value={costoDom.modo} onChange={e => campo('domicilioCostoModo', e.target.value)}>
+          <option value="informativo">Solo informativo</option>
+          <option value="sumar">Sumar al total</option>
+        </select></label>
+        <p className="sm">{costoDom.modo === 'sumar'
+          ? 'El costo se suma al total de los pedidos a domicilio y queda guardado en cada pedido.'
+          : 'Los tiques solo avisan el costo; el total del pedido no cambia.'}</p>
+        <p className="sm" style={{ marginBottom: 0 }}>Mostrar el costo en:</p>
+        {[['preticket', 'Pre-ticket del cliente'], ['mesera', 'Tique de la mesera'], ['tirilla', 'Tirilla (impresa, PDF y WhatsApp)']].map(([k, l]) => (
+          <label key={k} style={{ margin: 0 }}>
+            <input type="checkbox" style={{ width: 'auto' }} checked={costoDom.tickets[k]}
+              onChange={e => campo('domicilioCostoTickets', { ...costoDom.tickets, [k]: e.target.checked })} /> {l}
+          </label>
+        ))}
+        {costoDom.modo === 'sumar' && <p className="sm">Con "Sumar al total", la línea de domicilio aparece siempre en los tiques de los pedidos que ya la llevan, porque el total la incluye.</p>}
       </div>
-      <Sonidos valor={f.sonido} onElegir={v => campo('sonido', v)} />
+      <Sonidos valor={f.sonido} onElegir={v => campo('sonido', v)} valorPersonal={f.sonidoPersonal} onElegirPersonal={v => campo('sonidoPersonal', v)} />
       <div className="card" style={{ marginBottom: '1rem' }}>
         <h3>Puntos de fidelidad</h3>
         <p className="sm">El cliente suma puntos por lo que paga y los canjea en caja por descuento. Se identifica con su celular.</p>

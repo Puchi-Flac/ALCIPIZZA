@@ -59,7 +59,8 @@ final class Pedidos
     /** Reemplaza los datos de un pedido "nuevo" (cliente o personal): reliquida, repone inventario y ajusta puntos. */
     private static function reeditar(Request $req, int $id, array $b, array $destino, bool $cliente, ?array $user): void
     {
-        ['items' => $items, 'total' => $subtotal] = P::cotizar($b['items']);
+        // lo que el pedido ya tenía de un plato agotado se puede mantener; agregar o aumentar no
+        ['items' => $items, 'total' => $subtotal] = P::cotizar($b['items'], P::unidadesPorPlato($id));
         $cfg = Config::leer();
         if ($cliente) self::exigirMinimoDomicilio($cfg, $destino, $subtotal);
         // al editar se vuelve a decidir el costo con los ajustes de hoy (igual que los precios); cambiar a mesa/llevar lo quita

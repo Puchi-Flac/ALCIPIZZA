@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { esBebida, itemDesdeSeleccion } from './carrito.js';
 import { Modal } from './componentes.jsx';
 import { pesos } from './formato.js';
-import { categoriasMenu } from '../cliente/menu.js';
+import { categoriasMenu, estaDisponible } from '../cliente/menu.js';
 import Contador from '../components/Contador.jsx';
 import TarjetaTipoBebida from '../components/TarjetaTipoBebida.jsx';
 import PizzaOpciones, { usePizza } from '../components/PizzaOpciones.jsx';
@@ -24,9 +24,10 @@ export function Menu({ platos, onElegir }) {
       </div>
       <div className="grid">
         {vis.map(p => esBebida(p) ? <TarjetaTipoBebida key={p.id} plato={p} onElegir={onElegir} /> : (
-          <div className="card" key={p.id}>
+          <div className={'card' + (estaDisponible(p) ? '' : ' agotado')} key={p.id}>
             {p.imagenUrl ? <Medio className="pim" src={p.imagenUrl} tipo={p.imagenTipo} alt={p.nombre} /> : <div className="em">{p.emoji}</div>}
             <h3>{p.nombre}</h3>
+            {!estaDisponible(p) && <span className="bd of">Agotado</span>}
             <div className="pills">{p.variantes.map(v => <span className="pl" key={v.id}>{v.nombre}</span>)}</div>
             {!esBebida(p) && <>
               <p className="lv">Lleva</p>
@@ -37,7 +38,7 @@ export function Menu({ platos, onElegir }) {
               <div className="pills">{p.salsas.map(k => <span className="pl" key={k}>{k}</span>)}</div>
             </> : null}
             <p className="pr">desde {pesos(Math.min(...p.variantes.map(v => v.precio)))}</p>
-            <button className="btn s" onClick={() => onElegir(p)}>Elegir y personalizar</button>
+            <button className="btn s" disabled={!estaDisponible(p)} onClick={() => onElegir(p)}>{estaDisponible(p) ? 'Elegir y personalizar' : 'Agotado'}</button>
           </div>
         ))}
         {!vis.length && <div className="card">No hay platos en esta categoría.</div>}
@@ -55,6 +56,7 @@ const alternar = (lista, v) => lista.includes(v) ? lista.filter(x => x !== v) : 
 export function Personalizar({ plato: p, onAgregar, onCerrar, pizzas = PIZZAS_VACIAS }) {
   const b = esBebida(p);
   const pz = usePizza(p, pizzas);
+  const puede = pz.completo && estaDisponible(p);
   const [varianteId, setVariante] = useState(p.variantes[0]?.id);
   const [extras, setExtras] = useState(/** @type {number[]} */ ([]));
   const [sin, setSin] = useState(/** @type {string[]} */ ([]));
@@ -78,6 +80,7 @@ export function Personalizar({ plato: p, onAgregar, onCerrar, pizzas = PIZZAS_VA
       <div className="card" style={{ maxWidth: 440, width: '92%', maxHeight: '92vh', overflow: 'auto' }}>
         {(p.tipoBebida?.mediaUrl || p.imagenUrl) && <Medio className="pim" style={{ height: 200 }} src={p.tipoBebida?.mediaUrl || p.imagenUrl} tipo={p.tipoBebida?.mediaUrl ? p.tipoBebida.mediaTipo : p.imagenTipo} alt={p.tipoBebida?.nombre || p.nombre} />}
         <h2>{p.emoji} {p.tipoBebida?.nombre || p.nombre}</h2>
+        {!estaDisponible(p) && <span className="bd of">Agotado</span>}
         <label>{b ? 'Tamaño' : 'Tamaño / tipo'}</label>
         <div className="row">
           {p.variantes.map(v => (
@@ -108,8 +111,8 @@ export function Personalizar({ plato: p, onAgregar, onCerrar, pizzas = PIZZAS_VA
         <input placeholder="Nota (ej: bien asada)" style={{ marginTop: '.8rem' }} value={nota} onChange={e => setNota(e.target.value)} />
         <Contador valor={cantidad} onCambiar={setCantidad} />
         <div className="row" style={{ marginTop: '.8rem' }}>
-          <button className="btn" disabled={!pz.completo} onClick={() => agregar(false)}>Agregar</button>
-          {!b && <button className="btn y" disabled={!pz.completo} onClick={() => agregar(true)}>Pedir con todo</button>}
+          <button className="btn" disabled={!puede} onClick={() => agregar(false)}>Agregar</button>
+          {!b && <button className="btn y" disabled={!puede} onClick={() => agregar(true)}>Pedir con todo</button>}
           <button className="btn s" onClick={onCerrar}>Cerrar</button>
         </div>
       </div>

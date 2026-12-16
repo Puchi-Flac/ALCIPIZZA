@@ -272,6 +272,18 @@ final class Catalogo
             return self::platoAdmin($id);
         });
 
+        // Disponible / Agotado del día (platos y bebidas a la venta): no toca `activo` ni el resto del plato.
+        $r->put('/api/admin/platos/:id/disponible', function (Request $req, array $p) {
+            Auth::rol($req, 'cocina');
+            $id = Z::idUrl($p);
+            $nombre = Db::valor('SELECT nombre FROM platos WHERE id = ?', [$id]);
+            if ($nombre === null) throw new HttpError(404, 'Plato no encontrado');
+            ['disponible' => $disp] = Z::validar(Z::objeto(['disponible' => Z::booleano('Indica si está disponible (true o false)')]), $req->body);
+            Db::actualizar('platos', ['disponible' => (int) $disp], 'id = ?', [$id]);
+            Bitacora::registrar($req, ($disp ? 'Marcó disponible' : 'Marcó agotado') . " el plato $nombre");
+            return self::platoAdmin($id);
+        });
+
         $r->delete('/api/admin/platos/:id', function (Request $req, array $p) {
             Auth::rol($req, 'cocina');
             $id = Z::idUrl($p);

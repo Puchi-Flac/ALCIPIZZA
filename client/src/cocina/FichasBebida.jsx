@@ -7,6 +7,7 @@ import CampoMedia from './CampoMedia.jsx';
 import { filasDeFicha, filasPropuestas, productosLibres, validarFicha } from './bebidas.js';
 import { money, textoEliminar } from './util.js';
 import { aviso, exito, toastError } from './toast.js';
+import InterruptorDisponible from './InterruptorDisponible.jsx';
 
 /**
  * Ficha de venta de un tipo de bebida: elegir el tipo y poner el precio de cada tamaño del inventario.
@@ -93,7 +94,7 @@ function FichaModal({ plato, tipos, onCerrar, onGuardado }) {
 }
 
 /** Pestaña Bebidas de Comidas: una ficha por tipo de bebida, con sus tamaños y precios de venta. */
-export default function FichasBebida({ fichas, recargar }) {
+export default function FichasBebida({ fichas, recargar, onDisponible }) {
   const tipos = useCarga('/api/tipos-bebida', /** @type {any[]} */ ([]));
   const [editando, setEditando] = useState(/** @type {undefined|null|any} */ (undefined));
 
@@ -121,6 +122,7 @@ export default function FichasBebida({ fichas, recargar }) {
                     <div className="pills">{(p.variantes ?? []).map(v => <span key={v.id ?? v.nombre} className="pl">{v.nombre} {money(v.precio)}</span>)}</div>
                   </td>
                   <td>
+                    {onDisponible && <><InterruptorDisponible plato={p} onCambiar={onDisponible} />{' '}</>}
                     <button className="btn s y" onClick={() => setEditando(p)}>Editar</button>{' '}
                     <button className="btn s" onClick={() => borrar(p)}>Eliminar</button>
                   </td>

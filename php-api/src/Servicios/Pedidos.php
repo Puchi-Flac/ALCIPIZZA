@@ -232,8 +232,13 @@ final class Pedidos
 
     // ---------------------------------------------------------------- lógica
 
-    /** Recalcula precios y valida que todo pertenezca al plato. @return array{items: list<array>, total: int|float} */
-    public static function cotizar(array $items): array
+    /**
+     * Recalcula precios y valida que todo pertenezca al plato. Rechaza con 409 los platos y bebidas agotados.
+     * @param array<int,int> $previos unidades por plato que ya tenía el pedido que se edita (Pedidos::unidadesPorPlato):
+     *   de un plato agotado se pueden mantener hasta esas unidades, pero no agregar más.
+     * @return array{items: list<array>, total: int|float}
+     */
+    public static function cotizar(array $items, array $previos = []): array
     {
         $ids = array_values(array_unique(array_filter([
             ...array_map(fn($i) => $i['platoId'] ?? null, $items),
@@ -309,7 +314,59 @@ final class Pedidos
                 'extras' => $extras, 'salsas' => $salsas, 'sin' => $sin, 'preparacion' => $preparacion, 'sabores' => $sabores,
             ];
         }
+        self::exigirDisponibles($out, $previos);
         return ['items' => $out, 'total' => Fmt::num($total)];
+    }
+
+    /**
+     * Unidades de cada plato en ítems cotizados o guardados: los sabores de una pizza (o el plato del ítem) por su
+     * cantidad, y los platos de un combo por la cantidad del componente y la del ítem.
+     * @param list<array> $items con plato_id, cantidad, sabores y componentes
+     * @return array<int,int>
+     */
+    private static function contarUnidades(array $items): array
+    {
+        $u = [];
+        foreach ($items as $it) {
+            $cant = (int) ($it['cantidad'] ?? 1);
+            if (!empty($it['componentes'])) {
+                foreach ($it['componentes'] as $c) if ($c['plato_id'] !== null) $u[(int) $c['plato_id']] = ($u[(int) $c['plato_id']] ?? 0) + $cant * (int) $c['cantidad'];
+            } elseif (!empty($it['sabores'])) {
+                foreach ($it['sabores'] as $sb) $u[(int) $sb['plato_id']] = ($u[(int) $sb['plato_id']] ?? 0) + $cant;
+            } elseif ($it['plato_id'] !== null) {
+                $u[(int) $it['plato_id']] = ($u[(int) $it['plato_id']] ?? 0) + $cant;
+            }
+        }
+        return $u;
+    }
+
+    /** 409 si se piden (o se aumentan, al editar) unidades de un plato o bebida agotado. */
+    private static function exigirDisponibles(array $items, array $previos): void
+    {
+        $u = self::contarUnidades($items);
+        if (!$u) return;
+        $ids = array_keys($u);
+        $agotados = Db::todos('SELECT id, nombre FROM platos WHERE disponible = 0 AND id IN (' . Db::marcas($ids) . ')', $ids);
+        $nombres = array_column($agotados, 'nombre', 'id');
+        foreach ($ids as $id) { // en el orden del pedido
+            if (isset($nombres[$id]) && $u[$id] > ($previos[$id] ?? 0)) throw new HttpError(409, "{$nombres[$id]} está agotado");
+        }
+    }
+
+    /** Unidades por plato que tiene hoy un pedido guardado (para editarlo sin que lo ya pedido choque con un agotado). */
+    public static function unidadesPorPlato(int $pedidoId): array
+    {
+        $items = Db::todos('SELECT id, plato_id, cantidad FROM pedido_items WHERE pedido_id = ?', [$pedidoId]);
+        if (!$items) return [];
+        $iids = array_map(fn($x) => (int) $x['id'], $items);
+        $in = Db::marcas($iids);
+        $sabores = Db::todos("SELECT item_id, plato_id FROM pedido_item_sabores WHERE item_id IN ($in) AND plato_id IS NOT NULL", $iids);
+        $comps = Db::todos("SELECT item_id, plato_id, cantidad FROM pedido_item_combo WHERE item_id IN ($in) AND plato_id IS NOT NULL", $iids);
+        return self::contarUnidades(array_map(fn($it) => [
+            'plato_id' => $it['plato_id'], 'cantidad' => (int) $it['cantidad'],
+            'sabores' => array_values(array_filter($sabores, fn($x) => (int) $x['item_id'] === (int) $it['id'])),
+            'componentes' => array_values(array_filter($comps, fn($x) => (int) $x['item_id'] === (int) $it['id'])),
+        ], $items));
     }
 
     /**

@@ -6,12 +6,14 @@ import Contador from './Contador.jsx';
 import Medio from './Medio.jsx';
 import { pesos } from '../cliente/formato.js';
 import { itemDeCombo } from '../cliente/carrito.js';
+import { comboAgotado } from '../cliente/menu.js';
 
 const alterna = (lista, k) => (lista.includes(k) ? lista.filter(x => x !== k) : [...lista, k]);
 
-/** @param {{ combo:any, onAgregar:(item:any)=>void, onCerrar:()=>void }} p */
-export default function PersonalizarCombo({ combo, onAgregar, onCerrar }) {
+/** @param {{ combo:any, platos?:any[], onAgregar:(item:any)=>void, onCerrar:()=>void }} p  `platos`: el menú, para saber si alguno está agotado */
+export default function PersonalizarCombo({ combo, platos = [], onAgregar, onCerrar }) {
   const comps = combo.componentes || [];
+  const ag = comboAgotado(combo, platos);
   // Por componente: lo que quita, las salsas encendidas (todas al empezar) y su comentario.
   const [sel, setSel] = useState(() => comps.map(c => ({ sin: [], salsas: [...(c.salsas || [])], nota: '' })));
   const [cantidad, setCantidad] = useState(1);
@@ -31,6 +33,7 @@ export default function PersonalizarCombo({ combo, onAgregar, onCerrar }) {
         {combo.mediaUrl && <Medio className="pim" style={{ height: 160 }} src={combo.mediaUrl} tipo={combo.mediaTipo} alt={combo.nombre} />}
         <h2>🎁 {combo.nombre}</h2>
         <p className="pr">{pesos(combo.precio)}</p>
+        {ag && <span className="bd of">Agotado</span>}
         {comps.map((c, i) => (
           <fieldset className="pcomp" key={`${c.platoId}-${c.varianteId}-${i}`}>
             <legend>{c.cantidad}× {c.nombre}{c.variante ? ` (${c.variante})` : ''}</legend>
@@ -58,7 +61,7 @@ export default function PersonalizarCombo({ combo, onAgregar, onCerrar }) {
         ))}
         <Contador valor={cantidad} onCambiar={setCantidad} etiqueta="Cantidad de combos" />
         <div className="row" style={{ marginTop: '.8rem' }}>
-          <button className="btn" onClick={agregar}>Agregar combo</button>
+          <button className="btn" disabled={ag} onClick={agregar}>Agregar combo</button>
           <button className="btn s" onClick={onCerrar}>Cerrar</button>
         </div>
       </div>

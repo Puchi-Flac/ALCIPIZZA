@@ -204,7 +204,8 @@ function Cliente() {
   const agregarCombo = item => { setItems(l => agregarItem(l, item)); setComboElegido(null); toast('Combo agregado a tu pedido', 'exito'); };
   const alCarrusel = item => {
     const a = accionCarrusel(item, { combos, platos });
-    if (a.tipo === 'combo') setComboElegido(a.combo);
+    if (a.tipo === 'agotado') toast(`${a.nombre} está agotado`, 'aviso');
+    else if (a.tipo === 'combo') setComboElegido(a.combo);
     else if (a.tipo === 'plato') setElegido(a.plato);
     else document.getElementById('menu')?.scrollIntoView?.({ behavior: 'smooth' });
   };
@@ -219,13 +220,13 @@ function Cliente() {
       <Cartel />
       <MiPedido />
       <div className="cols">
-        <div id="menu"><CombosMenu combos={combos} onElegir={setComboElegido} /><MenuPlatos platos={platos} onElegir={setElegido} /></div>
+        <div id="menu"><CombosMenu combos={combos} platos={platos} onElegir={setComboElegido} /><MenuPlatos platos={platos} onElegir={setElegido} /></div>
         <PreTicket items={items} onQuitar={i => setItems(l => l.filter((_, j) => j !== i))} form={f} onForm={setForm}
           pagos={pagos} mesas={c.mesas} onEnviar={enviar} enviando={enviando}
           domiciliosActivos={domiciliosActivos} pedidosActivos={pedidosActivos} domicilioMinimo={c.domicilioMinimo}
           puntos={puntos} cotizacion={cotizacion} config={c} />
       </div>
-      {comboElegido && <PersonalizarCombo combo={comboElegido} onCerrar={() => setComboElegido(null)} onAgregar={agregarCombo} />}
+      {comboElegido && <PersonalizarCombo combo={comboElegido} platos={platos} onCerrar={() => setComboElegido(null)} onAgregar={agregarCombo} />}
       {elegido && <PersonalizarPlato plato={elegido} pizzas={pizzas} onCerrar={() => setElegido(null)}
         onAgregar={it => { setItems(l => agregarItem(l, it)); setElegido(null); }} />}
       {confirmar && (

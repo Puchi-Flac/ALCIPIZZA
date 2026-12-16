@@ -157,3 +157,11 @@ html[data-p=vinotinto] :is(.st,.bd,.pl:not(.ig2),.chip:not(.off),.btn.y,.dr.hoy)
 .chip.pz:not(.on){background:var(--card);color:var(--ink)}.chip:disabled{opacity:.5;cursor:not-allowed}
 .pcomp{border:1px solid var(--ln);border-radius:10px;padding:.5rem .8rem .8rem;margin:.6rem 0}.pcomp legend{font-weight:700;padding:0 .4rem}
 .dcomp{opacity:.85}
+/* Platos/bebidas/combos agotados: siguen visibles, en gris y sin poder agregarse */
+.card.agotado,.pcar-s.agotado{filter:grayscale(1);opacity:.65}.card.agotado .pim,.card.agotado .em{opacity:.7}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 var(--ln)}
+/* Interruptor Disponible / Agotado (Comidas → Platos y Bebidas) */
+.interruptor{display:inline-flex;align-items:center;gap:.45em;border:2px solid var(--ln);border-radius:99px;padding:.15em .7em .15em .2em;font-weight:800;font-size:.82rem;cursor:pointer;background:#ff7b7b;color:#1c120a;vertical-align:middle}
+.interruptor.on{background:#4be07f}
+.interruptor-b{width:1.1em;height:1.1em;border-radius:50%;border:2px solid var(--ln);background:#fff;transition:transform .15s}
+.interruptor.on .interruptor-b{transform:translateX(.15em)}

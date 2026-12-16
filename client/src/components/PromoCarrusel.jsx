@@ -4,19 +4,24 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Medio from './Medio.jsx';
 import { pesos } from '../cliente/formato.js';
+import { comboAgotado, estaDisponible } from '../cliente/menu.js';
 
 export const INTERVALO_CARRUSEL = 10000;
 
 /**
  * Qué hacer al tocar una diapositiva: agregar el combo, abrir el plato de la promoción o bajar al menú.
+ * Si el combo o el plato de la promoción está agotado devuelve `{tipo:'agotado', nombre}` (no se abre nada).
  * @param {{tipo:string,id:number,nombre:string,precio?:number|null,platoId?:number|null}} item
  * @param {{combos?:any[], platos?:any[]}} ctx
  */
 export function accionCarrusel(item, { combos = [], platos = [] } = {}) {
+  if (!estaDisponible(item)) return { tipo: 'agotado', nombre: item.nombre };
   if (item.tipo === 'combo') {
-    return { tipo: 'combo', combo: combos.find(c => c.id === item.id) || { id: item.id, nombre: item.nombre, precio: item.precio || 0, componentes: [] } };
+    const combo = combos.find(c => c.id === item.id) || { id: item.id, nombre: item.nombre, precio: item.precio || 0, componentes: [] };
+    return comboAgotado(combo, platos) ? { tipo: 'agotado', nombre: combo.nombre } : { tipo: 'combo', combo };
   }
   const plato = item.platoId ? platos.find(p => p.id === item.platoId) : null;
+  if (plato && !estaDisponible(plato)) return { tipo: 'agotado', nombre: plato.nombre };
   return plato ? { tipo: 'plato', plato } : { tipo: 'menu' };
 }
 
@@ -43,10 +48,11 @@ export default function PromoCarrusel({ onElegir, compacto = false }) {
   const it = items[i % items.length];
   return (
     <div className={'pcar' + (compacto ? ' compacto' : '')} role="region" aria-label="Promociones">
-      <button type="button" className="pcar-s" onClick={() => onElegir(it)} aria-label={`Pedir ${it.nombre}`}>
+      <button type="button" className={'pcar-s' + (estaDisponible(it) ? '' : ' agotado')} onClick={() => onElegir(it)} aria-label={`Pedir ${it.nombre}`}>
         <Medio key={`${it.tipo}-${it.id}`} src={it.mediaUrl} tipo={it.mediaTipo} alt={it.nombre} className="pcar-m" />
         <span className="pcar-t">
           <b>{it.nombre}</b>
+          {!estaDisponible(it) && <span className="bd of">Agotado</span>}
           <small>{it.etiqueta}{it.precio != null && <> · {pesos(it.precio)}</>}</small>
           <small className="pcar-cta">{it.tipo === 'combo' ? 'Toca para pedirlo' : 'Toca para aprovecharla'}</small>
         </span>

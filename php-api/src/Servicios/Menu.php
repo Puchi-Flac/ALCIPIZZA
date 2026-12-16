@@ -12,7 +12,7 @@ final class Menu
     /** Platos con todo su detalle (filas internas: incluyen insumoId, multiplicador, unidadInsumo…). */
     public static function cargarPlatos(bool $soloActivos = false, ?array $ids = null): array
     {
-        $sql = "SELECT p.id, p.nombre, p.emoji, p.imagen_version, p.activo,
+        $sql = "SELECT p.id, p.nombre, p.emoji, p.imagen_version, p.activo, p.disponible,
             CASE WHEN LEFT(p.imagen_url, 5) = 'data:' THEN NULL ELSE p.imagen_url END AS imagen_url,
             CASE WHEN LEFT(p.imagen_url, 5) = 'data:' THEN SUBSTRING_INDEX(SUBSTRING(p.imagen_url, 6, 40), ';', 1) END AS imagen_mime, p.orden, c.nombre AS categoria,
             p.tipo_bebida_id, tb.nombre AS tipo_bebida_nombre, tb.media_tipo AS tipo_bebida_media_tipo,
@@ -51,7 +51,7 @@ final class Menu
                 'id' => $id, 'nombre' => $p['nombre'], 'emoji' => $p['emoji'],
                 'imagen_url' => $subida ? Medios::url('plato', $id, $p['imagen_version']) : $p['imagen_url'],
                 'imagen_tipo' => $subida ? Medios::tipoDeMime($p['imagen_mime']) : null,
-                'activo' => (bool) (int) $p['activo'], 'orden' => (int) $p['orden'], 'categoria' => $p['categoria'],
+                'activo' => (bool) (int) $p['activo'], 'disponible' => (bool) (int) $p['disponible'], 'orden' => (int) $p['orden'], 'categoria' => $p['categoria'],
                 'tipoBebidaId' => $p['tipo_bebida_id'] !== null ? (int) $p['tipo_bebida_id'] : null,
                 'tipoBebida' => $p['tipo_bebida_id'] !== null ? [
                     'id' => (int) $p['tipo_bebida_id'], 'nombre' => $p['tipo_bebida_nombre'],
@@ -111,7 +111,7 @@ final class Menu
         $pizza = Pizzas::esCategoria($p['categoria']);
         return [
             'id' => $p['id'], 'nombre' => $p['nombre'], 'emoji' => $p['emoji'] ?? null, 'imagenUrl' => $p['imagen_url'] ?: null, 'imagenTipo' => $p['imagen_tipo'],
-            'categoria' => $p['categoria'], 'tipoBebida' => $p['tipoBebida'], 'esPizza' => $pizza,
+            'categoria' => $p['categoria'], 'tipoBebida' => $p['tipoBebida'], 'esPizza' => $pizza, 'disponible' => $p['disponible'],
             'promocion' => $mejor ? ['id' => $mejor['id'], 'nombre' => $mejor['nombre'], 'etiqueta' => $mejor['etiqueta']] : null,
             'variantes' => array_map(fn($v) => ['id' => $v['id'], 'nombre' => $v['nombre'], 'precio' => $v['precio'], 'precioPromo' => $precioPromo($v),
                 'pizzaTamanoId' => $v['pizzaTamanoId'] ?? null], $p['variantes']),
@@ -126,7 +126,7 @@ final class Menu
     {
         return [
             'id' => $p['id'], 'nombre' => $p['nombre'], 'emoji' => $p['emoji'] ?? null, 'imagenUrl' => $p['imagen_url'] ?: null, 'imagenTipo' => $p['imagen_tipo'],
-            'categoria' => $p['categoria'], 'activo' => $p['activo'], 'orden' => $p['orden'],
+            'categoria' => $p['categoria'], 'activo' => $p['activo'], 'disponible' => $p['disponible'], 'orden' => $p['orden'],
             'tipoBebidaId' => $p['tipoBebidaId'],
             'variantes' => $p['variantes'],
             'ingredientes' => array_map(fn($i) => [

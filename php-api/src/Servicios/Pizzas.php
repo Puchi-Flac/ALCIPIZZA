@@ -203,7 +203,7 @@ final class Pizzas
         $tipos = [];
         foreach (Menu::cargarPlatos(true) as $p) {
             if (!self::esCategoria($p['categoria'])) continue;
-            $tipos[] = ['platoId' => $p['id'], 'nombre' => $p['nombre'], 'ingredientes' => array_map(fn($i) => $i['nombre'], $p['ingredientes'])];
+            $tipos[] = ['platoId' => $p['id'], 'nombre' => $p['nombre'], 'disponible' => $p['disponible'], 'ingredientes' => array_map(fn($i) => $i['nombre'], $p['ingredientes'])];
         }
         return [
             'tamanos' => array_map(fn($t) => array_diff_key($t, ['platos' => 0]), self::tamanos(true)),

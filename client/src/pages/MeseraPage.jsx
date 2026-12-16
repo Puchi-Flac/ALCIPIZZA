@@ -112,7 +112,8 @@ export default function MeseraPage() {
   const agregarCombo = item => { setCart(c => agregarItem(c, item)); setModal(null); aviso('Combo agregado', 'exito'); };
   const alCarrusel = item => {
     const a = accionCarrusel(item, { combos, platos: menu });
-    if (a.tipo === 'combo') setModal({ tipo: 'combo', combo: a.combo });
+    if (a.tipo === 'agotado') aviso(`${a.nombre} está agotado`, 'aviso');
+    else if (a.tipo === 'combo') setModal({ tipo: 'combo', combo: a.combo });
     else if (a.tipo === 'plato') setModal({ tipo: 'pick', plato: a.plato });
     else document.getElementById('menu-mesera')?.scrollIntoView?.({ behavior: 'smooth' });
   };
@@ -129,7 +130,7 @@ export default function MeseraPage() {
         </div>
         {tab === 'n' && (
           <div className="cols">
-            <div id="menu-mesera"><PromoCarrusel compacto onElegir={alCarrusel} /><CombosMenu combos={combos} onElegir={combo => setModal({ tipo: 'combo', combo })} /><Menu platos={menu} onElegir={p => setModal({ tipo: 'pick', plato: p })} /></div>
+            <div id="menu-mesera"><PromoCarrusel compacto onElegir={alCarrusel} /><CombosMenu combos={combos} platos={menu} onElegir={combo => setModal({ tipo: 'combo', combo })} /><Menu platos={menu} onElegir={p => setModal({ tipo: 'pick', plato: p })} /></div>
             <Ticket cart={cart} datos={datos} mesas={cfg.config.mesas} edit={edit} domicilioMinimo={cfg.config.domicilioMinimo} config={cfg.config} onDatos={setDatos}
               onQuitar={i => setCart(cart.filter((_, j) => j !== i))} onEnviar={enviar} onCancelarEdicion={limpiar} />
           </div>
@@ -138,7 +139,7 @@ export default function MeseraPage() {
         {tab === 'q' && <QrPagos pagos={cfg.pagos} />}
       </div>
 
-      {modal?.tipo === 'combo' && <PersonalizarCombo combo={modal.combo} onCerrar={() => setModal(null)} onAgregar={agregarCombo} />}
+      {modal?.tipo === 'combo' && <PersonalizarCombo combo={modal.combo} platos={menu} onCerrar={() => setModal(null)} onAgregar={agregarCombo} />}
       {modal?.tipo === 'pick' && <Personalizar plato={modal.plato} pizzas={pizzas} onCerrar={() => setModal(null)}
         onAgregar={item => { setCart(agregarItem(cart, item)); setModal(null); }} />}
       {modal?.tipo === 'conf' && <Confirmar cart={cart} datos={datos} config={cfg.config} enviando={enviando} onConfirmar={confirmar} onVolver={() => setModal(null)} />}

@@ -8,6 +8,7 @@ import PizzaOpciones, { usePizza } from './PizzaOpciones.jsx';
 import { PIZZAS_VACIAS } from '../cliente/pizza.js';
 import { pesos } from '../cliente/formato.js';
 import { alternarExtra, crearItem, esBebida } from '../cliente/carrito.js';
+import { estaDisponible } from '../cliente/menu.js';
 
 /**
  * @param {{ plato: import('../cliente/carrito.js').Plato,
@@ -16,6 +17,7 @@ import { alternarExtra, crearItem, esBebida } from '../cliente/carrito.js';
 export default function PersonalizarPlato({ plato: p, onAgregar, onCerrar, pizzas = PIZZAS_VACIAS }) {
   const b = esBebida(p.categoria);
   const pz = usePizza(p, pizzas);
+  const puede = pz.completo && estaDisponible(p);
   const [varianteId, setVariante] = useState(p.variantes[0]?.id);
   const [extras, setExtras] = useState(/** @type {number[]} */ ([]));
   const [sin, setSin] = useState(/** @type {string[]} */ ([]));
@@ -34,6 +36,7 @@ export default function PersonalizarPlato({ plato: p, onAgregar, onCerrar, pizza
       <div className="card" style={{ maxWidth: 440, width: '92%', maxHeight: '92vh', overflow: 'auto' }}>
         {(p.tipoBebida?.mediaUrl || p.imagenUrl) && <Medio className="pim" style={{ height: 200 }} src={p.tipoBebida?.mediaUrl || p.imagenUrl} tipo={p.tipoBebida?.mediaUrl ? p.tipoBebida.mediaTipo : p.imagenTipo} alt={p.tipoBebida?.nombre || p.nombre} />}
         <h2>{p.emoji} {p.tipoBebida?.nombre || p.nombre}</h2>
+        {!estaDisponible(p) && <span className="bd of">Agotado</span>}
         <label>{b ? 'Tamaño' : 'Tamaño / tipo'}</label>
         <div className="row">
           {p.variantes.map(v => (
@@ -72,8 +75,8 @@ export default function PersonalizarPlato({ plato: p, onAgregar, onCerrar, pizza
         <input id="nt" placeholder="Nota (ej: bien asada)" style={{ marginTop: '.8rem' }} value={nota} onChange={e => setNota(e.target.value)} />
         <Contador valor={cantidad} onCambiar={setCantidad} />
         <div className="row" style={{ marginTop: '.8rem' }}>
-          <button className="btn" disabled={!pz.completo} onClick={() => agregar(false)}>Agregar</button>
-          {!b && <button className="btn y" disabled={!pz.completo} onClick={() => agregar(true)}>Pedir con todo</button>}
+          <button className="btn" disabled={!puede} onClick={() => agregar(false)}>Agregar</button>
+          {!b && <button className="btn y" disabled={!puede} onClick={() => agregar(true)}>Pedir con todo</button>}
           <button className="btn s" onClick={onCerrar}>Cerrar</button>
         </div>
       </div>

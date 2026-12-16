@@ -3,7 +3,7 @@ import Medio from './Medio.jsx';
 import { useState } from 'react';
 import { pesos } from '../cliente/formato.js';
 import { esBebida } from '../cliente/carrito.js';
-import { categoriasMenu } from '../cliente/menu.js';
+import { categoriasMenu, estaDisponible } from '../cliente/menu.js';
 import TarjetaTipoBebida from './TarjetaTipoBebida.jsx';
 
 /**
@@ -22,10 +22,12 @@ export default function MenuPlatos({ platos, onElegir }) {
         {lista.length ? lista.map(p => {
           const b = esBebida(p.categoria);
           if (b) return <TarjetaTipoBebida key={p.id} plato={p} onElegir={onElegir} />;
+          const ag = !estaDisponible(p);
           return (
-            <div className="card" key={p.id}>
+            <div className={'card' + (ag ? ' agotado' : '')} key={p.id}>
               {p.imagenUrl ? <Medio className="pim" src={p.imagenUrl} tipo={p.imagenTipo} alt={p.nombre} /> : <div className="em">{p.emoji}</div>}
               <h3>{p.nombre}</h3>
+              {ag && <span className="bd of">Agotado</span>}
               {p.promocion && <span className="bd on">{p.promocion.nombre}</span>}
               <div className="pills">{p.variantes.map(v => (
                 <span key={v.id} className="pl">{v.nombre}
@@ -35,7 +37,7 @@ export default function MenuPlatos({ platos, onElegir }) {
               {!b && <><p className="lv">Lleva</p><div className="pills">{p.ingredientes.map(k => <span key={k} className="pl ig2">{k}</span>)}</div></>}
               {!b && p.salsas?.length > 0 && <><p className="lv">Salsas</p><div className="pills">{p.salsas.map(k => <span key={k} className="pl">{k}</span>)}</div></>}
               <p className="pr">desde {pesos(Math.min(...p.variantes.map(v => v.precioPromo ?? v.precio)))}</p>
-              <button className="btn s" onClick={() => onElegir(p)}>Elegir y personalizar</button>
+              <button className="btn s" disabled={ag} onClick={() => onElegir(p)}>{ag ? 'Agotado' : 'Elegir y personalizar'}</button>
             </div>
           );
         }) : <div className="card">No hay platos en esta categoría.</div>}
